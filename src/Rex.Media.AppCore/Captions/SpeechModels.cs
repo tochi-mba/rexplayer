@@ -18,7 +18,7 @@ public sealed record SpeechModel(string Id, string Name, string FileName, Uri Ur
 /// </summary>
 public static class SpeechModels
 {
-    private const string Repository = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
+    private const string Repository = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/";
 
     public static SpeechModel TinyEnglish { get; } = new(
         "tiny.en",

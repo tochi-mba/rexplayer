@@ -7,8 +7,10 @@
 
   <ItemGroup>
     <!-- Whisper.net (MIT) runs the open Whisper speech models on this computer, offline, through the
-         whisper.cpp runtime it carries for Windows x64 (ADR-0020). Referenced here alone; the app
-         and the command line reach it through this adapter. -->
+         whisper.cpp runtime it carries (ADR-0023). The runtime package brings native libraries for
+         every platform; installer/build.ps1 keeps only Windows x64 in the Windows payload and the
+         Mac project only the Mac ones. Referenced here alone; the app and the command line reach
+         it through this adapter. -->
     <PackageReference Include="Whisper.net" />
     <PackageReference Include="Whisper.net.Runtime" />
   </ItemGroup>

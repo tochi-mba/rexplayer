@@ -199,8 +199,17 @@ public sealed unsafe class VtDecodeSession : IDisposable
 
     private static CMTime Time(long ticks, bool valid) => new() { Value = ticks, Timescale = Timescale, Flags = valid ? TimeFlagsValid : 0 };
 
+    private const int MaxParameterSets = 512;
+
     private static nint Describe(VtCodec codec, IReadOnlyList<byte[]> sets, int lengthSize)
     {
+        // The count comes from the file. H.264 allows at most 32 sequence and 256 picture sets, HEVC
+        // 16, 16 and 64; anything past that is a damaged or hostile header, and must not size the stack.
+        if (sets.Count is 0 or > MaxParameterSets)
+        {
+            throw new IOException($"The video names {sets.Count} parameter sets; a decoder takes 1 to {MaxParameterSets}.");
+        }
+
         var handles = sets.Select(set => GCHandle.Alloc(set, GCHandleType.Pinned)).ToArray();
         try
         {

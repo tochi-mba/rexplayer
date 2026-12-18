@@ -8,6 +8,36 @@ public sealed class ByteSourceTests : IDisposable
 
     public void Dispose() => File.Delete(_path);
 
+    private sealed class AppendingSource : IGrowingByteSource
+    {
+        public string Name => "appending";
+
+        public long? Length => 8;
+
+        public bool CanSeek => true;
+
+        public ByteSourceExtent Extent => new(8, 0);
+
+        public int Read(long position, Span<byte> destination, CancellationToken cancellationToken) => 0;
+
+        public ByteSourceChange WaitForChange(ByteSourceExtent observed, TimeSpan timeout, CancellationToken cancellationToken) => ByteSourceChange.Grew;
+
+        public void Dispose()
+        {
+        }
+    }
+
+    [Fact]
+    public void AGrowingSourceThatOnlyAppendsHasNothingPendingInsideIt()
+    {
+        // Only a source filling in out of order (a sparse download) is as long as its bytes yet
+        // lacks some of them; one that grows at its end holds everything up to its length.
+        using IGrowingByteSource source = new AppendingSource();
+
+        Assert.False(source.IsPending(0, 8));
+        Assert.False(source.IsPending(4, 100));
+    }
+
     [Fact]
     public void AFileSourceReadsAtAnyPositionAndReportsItsLength()
     {

@@ -1926,7 +1926,7 @@
       "priority": "must",
       "oracles": "EVT PERF HW",
       "status": {
-        "windows": "verified",
+        "windows": "built",
         "macos": "verified"
       }
     },

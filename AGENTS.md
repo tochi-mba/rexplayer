@@ -14,25 +14,51 @@ tests where a test can enforce them; the rest are enforced in review.
    papers and observed behaviour only. Never read the source code of other media players or
    media frameworks. Every file in `Containers`, `Codecs.Software`, `Subtitles`, `Net`, `Cast` and
    `Discs` starts with a `// Spec:` line naming the document and clause it implements.
-3. **No third-party runtime code.** The product depends on the .NET base library and the Windows App
-   SDK only; CsWin32 generates bindings at compile time. Test and build tools are listed in ADR-002.
-   The one exception is model weights (ADR-0019): they run only through Windows ML (the ONNX Runtime
-   in the Windows App SDK, `Microsoft.WindowsAppSDK.ML`), are never bundled in the installer, are
-   downloaded only after the user opts in, are verified against a SHA-256 pinned in the source,
-   carry a permissive licence (Apache-2.0, MIT or BSD; never AGPL, GPL or non-commercial), and every
-   feature works without them, falling back to rexplayer's own algorithms.
+3. **No third-party runtime code**, with two recorded exceptions. The product depends on the .NET
+   base library and the Windows App SDK; CsWin32 generates bindings at compile time. Test and build
+   tools are listed in ADR-0002. The exceptions run model weights and nothing else: vision models
+   run through Windows ML (ADR-0019: the ONNX Runtime in the Windows App SDK,
+   `Microsoft.WindowsAppSDK.ML`, referenced by `Rex.Media.Vision.WindowsML` alone), and speech
+   models run through Whisper.net (ADR-0023: MIT, referenced by `Rex.Media.Speech` alone). Weights
+   are never bundled in the installer, are downloaded only after the user opts in, are verified
+   against a SHA-256 pinned in the source, carry a permissive licence (Apache-2.0, MIT or BSD;
+   never AGPL, GPL or non-commercial), and every feature works without them, falling back to
+   rexplayer's own algorithms. A new runtime package needs a new ADR, a line in
+   `THIRD-PARTY-NOTICES.md` and a person's review: `RepositoryTests` fail on any other package,
+   and Dependabot never merges a product package by itself.
 4. **Patents.** rexplayer's own decoders exist only for codecs whose patents have expired or that are
    royalty-free (docs/adr/0009). Patented codecs decode through Windows Media Foundation.
 5. **Every pure line is tested.** Every file in `tests/coverage-required.txt` keeps 100 % line
    coverage; a new pure file is added to the list in the same change.
 6. **Long suites run in the background.** Locally, run `./dev.ps1 test` (the pure suite); leave the
    full and UI suites to CI or run them in the background.
-7. **Commits.** Plain imperative English, no conventional prefixes, no co-author trailers. One change
-   per pull request, rebase-merged. A release is a change of `Version` in `Directory.Build.props`
+7. **Commits.** Plain imperative English, no conventional prefixes, no co-author trailers (an
+   agent's tool may add one by default: remove it). CI checks both in a pull request's commits.
+   One change per pull request, rebase-merged. A release is a change of `Version` in `Directory.Build.props`
    with a matching CHANGELOG heading, committed as "Version X.Y.Z so the release publishes".
 8. **Parity.** rexplayer ships on Windows and macOS from one tag. A feature lands on both shells, or
    its row in `docs/capability-matrix.json` says `gap` with a note and an issue; `docs/parity.md`
    (generated) is the list of every difference, and it is read in every review (ADR-0020).
+
+## Who answers for a change
+
+Much of this repository is written with agents. That changes who types, not who answers.
+
+- **A person stands behind every change.** Whoever opens a pull request has read all of its
+  diff, can explain what each part does and why, and answers for it afterwards. "The agent wrote
+  it" is not an explanation. That is why commits carry no co-author trailers (rule 7).
+- **A check is evidence, not understanding.** Green CI says the checks passed. It does not say
+  the change is right, or that the checks test what their names say. A test added with a change
+  is read as closely as the change: it must fail when the behaviour it names is broken.
+- **A claim is as strong as what enforces it.** A capability row says `verified` only while a
+  test that would fail without the feature runs on that platform; a rule in this file is either
+  enforced by a test or CI step that is named beside it, or it is a review duty and says so.
+  When a claim and the code disagree, fix one of them in the same change.
+- **An agent says what it did not do.** A report of work lists what was not run, not verified
+  or left out, in the same breath as what passed.
+- **Some changes are never left to automation**: a new runtime package or an update to one, a
+  change to what the app sends over the network, a change to the updater or the release
+  workflows, and a new warning suppression. A person decides these and says so in the pull request.
 
 ## Machine interface
 

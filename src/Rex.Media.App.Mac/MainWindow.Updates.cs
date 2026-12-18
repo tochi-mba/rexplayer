@@ -20,8 +20,7 @@ public sealed partial class MainWindow
     private static readonly Uri? UpdateFeedOverride = ReadUpdateFeedOverride();
 
     private static Uri? ReadUpdateFeedOverride() =>
-        Uri.TryCreate(Environment.GetEnvironmentVariable("REXPLAYER_UPDATE_FEED"), UriKind.Absolute, out var feed)
-            ? feed : null;
+        UpdateCheck.StandInFeed(Environment.GetEnvironmentVariable("REXPLAYER_UPDATE_FEED"));
     private NSWindow? _updatesWindow;
     private RexLabel? _updatesStatus;
     private NSProgressIndicator? _updatesProgress;

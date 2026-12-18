@@ -6,6 +6,28 @@ namespace Rex.Media.Tests.Video;
 
 public sealed class BorrowedPresenterTests
 {
+    private sealed class PlainPresenter : IVideoPresenter
+    {
+        public string Name => "plain";
+
+        public void Present(VideoFrame frame)
+        {
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    [Fact]
+    public void APresenterWithoutAGraphicsDeviceOffersNone()
+    {
+        // A decoder asks the presenter for its device; one that draws without a card has none to lend.
+        using IVideoPresenter presenter = new PlainPresenter();
+
+        Assert.Null(presenter.Gpu);
+    }
+
     [Fact]
     public void ABorrowedPresenterPassesPicturesThroughUntilItIsGivenBack()
     {

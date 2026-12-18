@@ -25,3 +25,13 @@ Everything media-related is written here, so the project owns its bugs and its p
   pinned in the source, carry a permissive licence, and every feature works without them.
   `RepositoryTests.ProductPackagesAreOnlyTheOnesTheDependencyRecordAllows` allows this one addition
   and only in `Rex.Media.Vision.WindowsML`.
+- 2026-10-13 ([ADR-0023](0023-speech-recognition-through-whisper-net.md)): the product may run
+  downloaded speech models through Whisper.net (`Whisper.net` and `Whisper.net.Runtime`, MIT, which
+  bring `Microsoft.Extensions.AI.Abstractions` and the whisper.cpp native runtime with them),
+  referenced by `Rex.Media.Speech` alone, on the same terms as the weights above. This is
+  third-party runtime code inside the installer, the only such code besides Microsoft's.
+- 2026-12-22: every component that ships is named with its licence in `THIRD-PARTY-NOTICES.md`,
+  which travels with the installer, the zip and the Mac app. The package test also fails on a
+  product project that references a package outside the Product list, on a version set outside
+  `Directory.Packages.props`, and on an unlabelled group. Dependabot merges tool updates by itself
+  once CI passes, and never a product package: a person reads and merges those.

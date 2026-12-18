@@ -481,3 +481,5 @@ CameraEffects.cs
 DeviceFollowPolicy.cs
 CaptureFeed.cs
 ListenChooser.cs
+IByteSource.cs
+IVideoPresenter.cs

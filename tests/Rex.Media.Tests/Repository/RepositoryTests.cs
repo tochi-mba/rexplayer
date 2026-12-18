@@ -306,7 +306,7 @@ public sealed partial class RepositoryTests
             .Order(StringComparer.Ordinal);
 
         // ADR-0019 adds Windows ML, the part of the Windows App SDK that runs downloaded model weights;
-        // ADR-0020 adds Whisper.net, which runs downloaded speech models.
+        // ADR-0023 adds Whisper.net, which runs downloaded speech models.
         Assert.Equal(["Microsoft.Windows.CsWin32", "Microsoft.WindowsAppSDK", "Microsoft.WindowsAppSDK.ML", "Whisper.net", "Whisper.net.Runtime"], product);
 
         // Whisper.net is referenced by the speech adapter alone.
@@ -336,6 +336,77 @@ public sealed partial class RepositoryTests
             .ToList();
 
         Assert.True(leaks.Count == 0, string.Join(Environment.NewLine, leaks));
+
+        // Nothing slips past the two lists: every version lives in a group labelled Product or Test,
+        // every package a product project references is on the Product list, and no project names
+        // a version of its own.
+        var unlabelled = packages.Descendants("PackageVersion")
+            .Where(element => (string?)element.Parent!.Attribute("Label") is not ("Product" or "Test"))
+            .Select(element => (string)element.Attribute("Include")!)
+            .ToList();
+        Assert.True(unlabelled.Count == 0, "Move these into the Product or Test group of Directory.Packages.props: " + string.Join(", ", unlabelled));
+
+        var allowed = product.ToHashSet(StringComparer.Ordinal);
+        var projects = RepoPaths.SourceFiles()
+            .Where(path => path.EndsWith("proj", StringComparison.Ordinal) || path.EndsWith(".props", StringComparison.Ordinal) || path.EndsWith(".targets", StringComparison.Ordinal))
+            .Select(path => (path, references: XDocument.Load(RepoPaths.Combine(path)).Descendants("PackageReference").ToList()))
+            .ToList();
+        var unlisted = projects
+            .Where(project => project.path.StartsWith("src/", StringComparison.Ordinal))
+            .SelectMany(project => project.references.Select(reference => (project.path, package: (string?)reference.Attribute("Include") ?? (string?)reference.Attribute("Update") ?? "")))
+            .Where(item => !allowed.Contains(item.package))
+            .Select(item => $"{item.path} uses {item.package}")
+            .ToList();
+        Assert.True(unlisted.Count == 0, "Product projects may reference only the Product packages (ADR-0002): " + string.Join(Environment.NewLine, unlisted));
+
+        var ownVersions = projects
+            .SelectMany(project => project.references
+                .Where(reference => reference.Attribute("Version") is not null || reference.Attribute("VersionOverride") is not null
+                    || reference.Element("Version") is not null || reference.Element("VersionOverride") is not null)
+                .Select(reference => $"{project.path} sets its own version of {(string?)reference.Attribute("Include")}"))
+            .ToList();
+        Assert.True(ownVersions.Count == 0, "Versions live in Directory.Packages.props alone: " + string.Join(Environment.NewLine, ownVersions));
+
+        // Dependabot merges the test group by itself and never the product group, so every product
+        // package must fall in the product group, and the test group must exclude the same names.
+        var dependabot = File.ReadAllLines(RepoPaths.Combine(".github", "dependabot.yml")).Select(line => line.Trim()).ToList();
+        string[] Patterns(string key, int nth) => [.. dependabot.Where(line => line.StartsWith(key + ":", StringComparison.Ordinal)).ElementAt(nth)
+            .Split('[', ']')[1].Split(',').Select(pattern => pattern.Trim().Trim('"'))];
+        var merged = Patterns("patterns", 0);
+        var escaped = allowed
+            .Where(package => !merged.Any(pattern => pattern.EndsWith('*') ? package.StartsWith(pattern[..^1], StringComparison.Ordinal) : package == pattern))
+            .ToList();
+        Assert.True(escaped.Count == 0, "Dependabot would merge these product packages without a person: " + string.Join(", ", escaped));
+        Assert.Equal(merged, Patterns("exclude-patterns", 0));
+        Assert.Contains("!startsWith(github.event.workflow_run.head_branch, 'dependabot/nuget/product')", File.ReadAllText(RepoPaths.Combine(".github", "workflows", "dependabot-merge.yml")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ExemptFilesHoldNothingToCover()
+    {
+        // A file is excused from the coverage list only while it declares and does nothing: an
+        // interface member with a body, an initialiser or a statement is a line a test must reach.
+        var exempt = File.ReadAllLines(RepoPaths.Combine("tests", "coverage-exempt.txt"))
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .Select(line => line.Split(' ', 2)[0])
+            .ToList();
+        var bodies = new List<string>();
+        foreach (var name in exempt)
+        {
+            var paths = RepoPaths.SourceFiles().Where(path => path.StartsWith("src/", StringComparison.Ordinal) && Path.GetFileName(path) == name).ToList();
+            Assert.True(paths.Count > 0, $"tests/coverage-exempt.txt lists {name}, which is not a source file.");
+            foreach (var path in paths)
+            {
+                var code = string.Join('\n', File.ReadAllLines(RepoPaths.Combine(path)).Select(line => line.TrimStart()).Where(line => !line.StartsWith("//", StringComparison.Ordinal)));
+                if (ExecutableCode().IsMatch(code))
+                {
+                    bodies.Add(path);
+                }
+            }
+        }
+
+        Assert.True(bodies.Count == 0, "These hold code to cover; move them to tests/coverage-required.txt: " + string.Join(", ", bodies));
     }
 
     [Fact]
@@ -367,6 +438,9 @@ public sealed partial class RepositoryTests
 
     [GeneratedRegex(@"[A-Z]:\\Users\\|/home/\w+|/Users/\w+/")]
     private static partial Regex UserPath();
+
+    [GeneratedRegex(@"=>|\breturn\b|\bnew\b|\bthrow\b")]
+    private static partial Regex ExecutableCode();
 
     [GeneratedRegex(@"\bunsafe\b")]
     private static partial Regex UnsafeKeyword();

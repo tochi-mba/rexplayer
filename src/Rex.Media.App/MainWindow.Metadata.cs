@@ -925,10 +925,10 @@ public sealed partial class MainWindow
         else if (IsMovieRow(chosen, out var movie))
         {
             var facts = MetadataMovie(movie);
-            if (facts is { TrailerKeys: [{ } trailer, ..] })
+            if (TitleSections.Trailer(facts) is { } trailer)
             {
                 menu.Items.Add(MenuItem("Watch trailer", "LibraryMenuWatchTrailer",
-                    () => _ = Launcher.LaunchUriAsync(new Uri("https://www.youtube.com/watch?v=" + trailer))));
+                    () => _ = Launcher.LaunchUriAsync(trailer)));
             }
 
             if (facts is not null && MoreLikeThis.Rank(facts, KnownMovies()) is { Count: > 0 } alike)

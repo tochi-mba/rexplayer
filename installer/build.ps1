@@ -25,6 +25,21 @@ foreach ($project in $projects) {
     if ($LASTEXITCODE -ne 0) { throw "Publishing $project failed." }
 }
 
+# Whisper's runtime package copies its native libraries for every platform into any project that
+# references it. Only the Windows x64 one belongs in this payload; the rest are dead weight nobody
+# reviewed for Windows, so they are removed, and anything foreign that remains stops the build.
+$runtimes = Join-Path $payload "runtimes"
+if (Test-Path $runtimes) {
+    Get-ChildItem $runtimes -Directory | Where-Object { $_.Name -ne "win-x64" } | Remove-Item -Recurse -Force
+}
+$foreign = @(Get-ChildItem $payload -Recurse -File | Where-Object { $_.Extension -in ".so", ".dylib", ".a" })
+if ($foreign.Count -gt 0) { throw "The Windows payload holds files for other platforms: $($foreign.Name -join ', ')." }
+
+# The licences of rexplayer and of what ships inside it travel with every copy.
+foreach ($notice in @("LICENSE", "THIRD-PARTY-NOTICES.md")) {
+    Copy-Item (Join-Path $root $notice) $payload
+}
+
 # The window cannot start without its resource index and compiled XAML; never ship it without them.
 if (Test-Path $app) {
     foreach ($needed in @("rexplayer.exe", "rexupdate.exe", "rexplayer.pri", "App.xbf", "MainWindow.xbf")) {

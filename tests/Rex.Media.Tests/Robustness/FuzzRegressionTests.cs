@@ -35,6 +35,24 @@ public sealed class FuzzRegressionTests
     }
 
     [Fact]
+    [Capability("SEC-01")]
+    public void TheNightlyJobFuzzesEveryTargetWithItsSeeds()
+    {
+        // A target the nightly job does not name is never fuzzed, whatever SECURITY.md says.
+        var nightly = File.ReadAllLines(RepoPaths.Combine(".github", "workflows", "fuzz.yml"))
+            .Select(line => System.Text.RegularExpressions.Regex.Match(line, @"^\s+'(?<name>[a-z0-9-]+)' = @\((?<seeds>[^)]*)\)\s*$"))
+            .Where(match => match.Success)
+            .ToDictionary(
+                match => match.Groups["name"].Value,
+                match => string.Join(',', match.Groups["seeds"].Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(seed => seed.Trim('\''))),
+                StringComparer.Ordinal);
+
+        Assert.Equal(
+            FuzzTargets.All.OrderBy(target => target.Key, StringComparer.Ordinal).Select(target => $"{target.Key}: {string.Join(',', target.Value.Seeds)}"),
+            nightly.OrderBy(target => target.Key, StringComparer.Ordinal).Select(target => $"{target.Key}: {target.Value}"));
+    }
+
+    [Fact]
     public void TheDemuxTargetIsSeededFromEveryMediaFixture()
     {
         Assert.Contains(Inputs("demux"), path => path.EndsWith(".mkv", StringComparison.Ordinal));

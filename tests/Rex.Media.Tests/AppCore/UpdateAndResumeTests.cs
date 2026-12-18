@@ -29,8 +29,8 @@ public sealed class UpdateAndResumeTests : IDisposable
           "prerelease": {{(prerelease ? "true" : "false")}},
           "html_url": "https://github.com/tochi-mba/rexplayer/releases/tag/{{tag}}",
           "assets": [
-            { "name": "{{installer ?? $"rexplayer-Setup-{tag.TrimStart('v')}.exe"}}", "browser_download_url": "https://example.com/setup.exe" },
-            { "name": "rexplayer-Setup-{{tag.TrimStart('v')}}.exe.sha256", "browser_download_url": "https://example.com/setup.exe.sha256" },
+            { "name": "{{installer ?? $"rexplayer-Setup-{tag.TrimStart('v')}.exe"}}", "browser_download_url": "https://github.com/tochi-mba/rexplayer/releases/download/v0.4.0/setup.exe" },
+            { "name": "rexplayer-Setup-{{tag.TrimStart('v')}}.exe.sha256", "browser_download_url": "https://github.com/tochi-mba/rexplayer/releases/download/v0.4.0/setup.exe.sha256" },
             { "name": "notes.txt", "browser_download_url": "not a link" }
           ]
         }
@@ -60,10 +60,59 @@ public sealed class UpdateAndResumeTests : IDisposable
 
         Assert.Equal(new Version(0, 4, 0), offer!.Version);
         Assert.Equal("rexplayer-Setup-0.4.0.exe", offer.InstallerName);
-        Assert.Equal("https://example.com/setup.exe", offer.Installer.ToString());
-        Assert.Equal("https://example.com/setup.exe.sha256", offer.Checksum.ToString());
+        Assert.Equal("https://github.com/tochi-mba/rexplayer/releases/download/v0.4.0/setup.exe", offer.Installer.ToString());
+        Assert.Equal("https://github.com/tochi-mba/rexplayer/releases/download/v0.4.0/setup.exe.sha256", offer.Checksum.ToString());
         Assert.Equal("https://github.com/tochi-mba/rexplayer/releases/tag/v0.4.0", offer.ReleasePage.ToString());
         Assert.Equal("https://api.github.com/repos/tochi-mba/rexplayer/releases/latest", UpdateCheck.LatestRelease.ToString());
+    }
+
+    [Fact]
+    [Capability("TOOL-09")]
+    public void AnOfferTakesItsLinksOnlyFromThisRepositorysReleases()
+    {
+        // The release description is data from the network. An installer, a checksum or a release
+        // page anywhere but this repository's releases on github.com is not an offer on any platform.
+        const string Published = "https://github.com/tochi-mba/rexplayer/releases/download/v0.4.0/setup.exe";
+        Assert.NotNull(UpdateCheck.Offer(Release("v0.4.0"), "0.3.1"));
+        foreach (var elsewhere in new[]
+        {
+            "https://example.com/setup.exe",
+            "http://github.com/tochi-mba/rexplayer/releases/download/v0.4.0/setup.exe",
+            "https://github.com.example/tochi-mba/rexplayer/releases/download/v0.4.0/setup.exe",
+            "https://github.com/someone-else/rexplayer/releases/download/v0.4.0/setup.exe",
+            "file:///C:/setup.exe",
+        })
+        {
+            Assert.Null(UpdateCheck.Offer(Release("v0.4.0").Replace(Published + "\"", elsewhere + "\"", StringComparison.Ordinal), "0.3.1"));
+            Assert.Null(UpdateCheck.Offer(Release("v0.4.0").Replace(Published + ".sha256", elsewhere + ".sha256", StringComparison.Ordinal), "0.3.1"));
+        }
+
+        // A release page elsewhere, or one that is not a link, falls back to the repository's own.
+        foreach (var page in new[] { "\"https://example.com/releases/tag/v0.4.0\"", "\"calculator:\"", "\"http://github.com/tochi-mba/rexplayer/releases/tag/v0.4.0\"", "7" })
+        {
+            var offer = UpdateCheck.Offer(Release("v0.4.0").Replace("\"https://github.com/tochi-mba/rexplayer/releases/tag/v0.4.0\"", page, StringComparison.Ordinal), "0.3.1")!;
+            Assert.Equal("https://github.com/tochi-mba/rexplayer/releases/latest", offer.ReleasePage.ToString());
+        }
+
+        Assert.Throws<ArgumentNullException>(() => UpdateCheck.IsPublished(null!, "/"));
+        Assert.Throws<ArgumentNullException>(() => UpdateCheck.IsPublished(new Uri("https://github.com/"), null!));
+    }
+
+    [Theory]
+    [Capability("TOOL-09")]
+    [InlineData("http://127.0.0.1:8123/release.json", true)]
+    [InlineData("http://localhost:8123/release.json", true)]
+    [InlineData("https://[::1]/release.json", true)]
+    [InlineData("https://updates.example/release.json", false)]
+    [InlineData("http://192.168.1.20/release.json", false)]
+    [InlineData("file:///tmp/release.json", false)]
+    [InlineData("ftp://127.0.0.1/release.json", false)]
+    [InlineData("release.json", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void AStandInFeedIsAcceptedOnlyOnThisComputer(string? value, bool accepted)
+    {
+        Assert.Equal(accepted, UpdateCheck.StandInFeed(value) is not null);
     }
 
     [Fact]
@@ -134,7 +183,7 @@ public sealed class UpdateAndResumeTests : IDisposable
     public void AnOfferCarriesTheInstallersSizeAndTheReleaseNotes()
     {
         var release = Release("v0.4.0")
-            .Replace("\"browser_download_url\": \"https://example.com/setup.exe\" }", "\"browser_download_url\": \"https://example.com/setup.exe\", \"size\": 1234 }", StringComparison.Ordinal)
+            .Replace("\"browser_download_url\": \"https://github.com/tochi-mba/rexplayer/releases/download/v0.4.0/setup.exe\" }", "\"browser_download_url\": \"https://github.com/tochi-mba/rexplayer/releases/download/v0.4.0/setup.exe\", \"size\": 1234 }", StringComparison.Ordinal)
             .Replace("\"prerelease\"", "\"body\": \"## What's Changed\\n* **Faster** start by @someone in https://github.com/x/pull/1\\n\\nBreaking change: settings move.\",\n  \"prerelease\"", StringComparison.Ordinal);
         var offer = UpdateCheck.Offer(release, "0.3.1")!;
 
@@ -145,7 +194,7 @@ public sealed class UpdateAndResumeTests : IDisposable
 
         var plain = UpdateCheck.Offer(Release("v0.4.0"), "0.3.1")!;
         Assert.Equal((0L, "", false), (plain.Size, plain.Notes, plain.NeedsAttention));
-        Assert.Equal(0, UpdateCheck.Offer(Release("v0.4.0").Replace("\"browser_download_url\": \"https://example.com/setup.exe\" }", "\"browser_download_url\": \"https://example.com/setup.exe\", \"size\": \"big\" }", StringComparison.Ordinal), "0.3.1")!.Size);
+        Assert.Equal(0, UpdateCheck.Offer(Release("v0.4.0").Replace("\"browser_download_url\": \"https://github.com/tochi-mba/rexplayer/releases/download/v0.4.0/setup.exe\" }", "\"browser_download_url\": \"https://github.com/tochi-mba/rexplayer/releases/download/v0.4.0/setup.exe\", \"size\": \"big\" }", StringComparison.Ordinal), "0.3.1")!.Size);
     }
 
     [Fact]

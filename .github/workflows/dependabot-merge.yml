@@ -1,6 +1,10 @@
 # Merges a Dependabot pull request once CI has passed on it, the way earlier updates were
 # merged by hand (rebased, keeping Dependabot's own commit).
 #
+# Only tools merge this way: test packages, GitHub Actions and the site's test tools. The product
+# group (the packages that ship inside the installer, see dependabot.yml) is never merged here; a
+# person reads what changed upstream and merges it, and answers for it.
+#
 # main has no branch protection, so GitHub's own auto-merge would merge at once without
 # waiting for CI. This waits for the whole CI run instead: it fires when CI completes, and
 # merges only a passing run on a Dependabot branch whose head is still the commit CI tested.
@@ -28,7 +32,8 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.actor.login == 'dependabot[bot]' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/') &&
+      !startsWith(github.event.workflow_run.head_branch, 'dependabot/nuget/product')
     runs-on: ubuntu-latest
     permissions:
       contents: write

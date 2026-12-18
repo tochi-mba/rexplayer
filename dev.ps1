@@ -1,5 +1,7 @@
-# The one entry point for working on rexplayer. CI runs these same tasks, so a green "check" here
-# means the same thing as a green build on GitHub.
+# The one entry point for working on rexplayer. CI runs these same tasks. "check" is the part worth
+# running before every push (build, format, test, gate, adapters); CI also runs perf, ui, smoke,
+# site, packaging, the installer's update test, the Linux and Mac suites and the commit-text check,
+# so only a green build on GitHub proves a change.
 #
 #   ./dev.ps1 help                  what every task does
 #   ./dev.ps1 build                 build everything (warnings are errors)
@@ -133,6 +135,14 @@ function Invoke-Lexicon([string]$Path) {
         }
     }
 
+    # Rule 7 of AGENTS.md: plain imperative English, no conventional prefixes, no co-author trailers.
+    if ($text -and $text -cmatch '(?m)^(feat|fix|chore|docs|ci|CI|refactor|test|build|perf|style|revert)(\([^)\r\n]+\))?!?: ') {
+        throw "A line starts with a conventional prefix ('$($Matches[0])'). Say what the change does in plain words (AGENTS.md, rule 7)."
+    }
+    if ($text -and $text -match '(?im)^co-authored-by:') {
+        throw "The text carries a co-author trailer. Remove it: the person who opens the pull request answers for the change (AGENTS.md, rule 7)."
+    }
+
     Write-Host "The text passes the lexicon check."
 }
 
@@ -196,6 +206,8 @@ switch ($Task) {
     "package" { Invoke-Package }
     "site" {
         Invoke-Checked python @((Join-Path $root "scripts/check_site.py"))
+        Invoke-Checked python @((Join-Path $root "scripts/check_release_notes.py"))
+        Invoke-Checked python @((Join-Path $root "scripts/check_release_media.py"))
         Invoke-Checked python @("-m", "unittest", "discover", "-s", (Join-Path $root "tests/site"), "-p", "test_*.py")
     }
     default { throw "'$Task' is not a task. Run ./dev.ps1 help." }
