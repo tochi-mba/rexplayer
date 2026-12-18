@@ -1,6 +1,6 @@
 using Rex.Media.AppCore.Commands;
+using Rex.Media.AppCore.Design;
 using Rex.Media.AppCore.Remote;
-using Rex.Media.Library;
 using Rex.Media.Net;
 using Rex.Media.Primitives;
 using Rex.Media.Settings;
