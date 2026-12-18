@@ -28,6 +28,7 @@
     <ProjectReference Include="..\Rex.Media.Codecs\Rex.Media.Codecs.csproj" />
     <ProjectReference Include="..\Rex.Media.Codecs.Apple\Rex.Media.Codecs.Apple.csproj" />
     <ProjectReference Include="..\Rex.Media.Engine\Rex.Media.Engine.csproj" />
+    <ProjectReference Include="..\Rex.Media.Net\Rex.Media.Net.csproj" />
     <ProjectReference Include="..\Rex.Media.Library\Rex.Media.Library.csproj" />
     <ProjectReference Include="..\Rex.Media.Settings\Rex.Media.Settings.csproj" />
     <ProjectReference Include="..\Rex.Media.AppCore\Rex.Media.AppCore.csproj" />

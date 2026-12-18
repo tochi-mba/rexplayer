@@ -323,9 +323,15 @@ jobs:
           python3 scripts/check_release_notes.py
           python3 scripts/check_release_media.py
           python3 -m unittest discover -s tests/site -p "test_*.py"
+          python3 scripts/todo.py check
+          python3 -m unittest discover -s tests/todo -p "test_*.py"
+          python3 scripts/tryout.py check
+          python3 -m unittest discover -s tests/tryout -p "test_*.py"
 
-      - name: Test the page script
-        run: node --test tests/site/app.test.mjs
+      - name: Test the page and remote scripts
+        run: |
+          node --test tests/site/app.test.mjs
+          node --test tests/remote/remote.test.mjs
 
       - run: npm ci
       - run: npx playwright install --with-deps chromium

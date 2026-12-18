@@ -122,6 +122,7 @@ public sealed partial class MainWindow : IDisposable
         RestartGlobalShortcutMonitor();
         InitializeLibrary();
         InitializeQueue();
+        InitializeRemote();
         NSApplication.SharedApplication.MainMenu = BuildMenus();
         ApplyMacTheme();
         NSTimer.CreateRepeatingScheduledTimer(TimeSpan.FromSeconds(1), _ =>
@@ -199,6 +200,7 @@ public sealed partial class MainWindow : IDisposable
         DisposeMacKinetic();
         DisposeMediaInformation();
         DisposeQueueTiming();
+        DisposeRemote();
         StopMacKeyboardTraversal();
         _player.Dispose();
         _picture?.Presenter?.Dispose();

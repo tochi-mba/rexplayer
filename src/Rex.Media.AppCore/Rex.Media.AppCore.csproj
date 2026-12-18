@@ -9,6 +9,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Remote\WebAssets\*" LogicalName="Remote.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Rex.Media.Primitives\Rex.Media.Primitives.csproj" />
     <ProjectReference Include="..\Rex.Media.Diagnostics\Rex.Media.Diagnostics.csproj" />
     <ProjectReference Include="..\Rex.Media.IO\Rex.Media.IO.csproj" />
@@ -18,6 +22,7 @@
     <ProjectReference Include="..\Rex.Media.Audio\Rex.Media.Audio.csproj" />
     <ProjectReference Include="..\Rex.Media.Video\Rex.Media.Video.csproj" />
     <ProjectReference Include="..\Rex.Media.Engine\Rex.Media.Engine.csproj" />
+    <ProjectReference Include="..\Rex.Media.Net\Rex.Media.Net.csproj" />
     <ProjectReference Include="..\Rex.Media.Settings\Rex.Media.Settings.csproj" />
     <ProjectReference Include="..\Rex.Media.Subtitles\Rex.Media.Subtitles.csproj" />
     <ProjectReference Include="..\Rex.Media.Library\Rex.Media.Library.csproj" />

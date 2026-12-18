@@ -12,6 +12,7 @@
     <Project Path="src/Rex.Media.Video/Rex.Media.Video.csproj" />
     <Project Path="src/Rex.Media.Video.D3D11/Rex.Media.Video.D3D11.csproj" />
     <Project Path="src/Rex.Media.Engine/Rex.Media.Engine.csproj" />
+    <Project Path="src/Rex.Media.Net/Rex.Media.Net.csproj" />
     <Project Path="src/Rex.Media.Settings/Rex.Media.Settings.csproj" />
     <Project Path="src/Rex.Media.Subtitles/Rex.Media.Subtitles.csproj" />
     <Project Path="src/Rex.Media.Library/Rex.Media.Library.csproj" />

@@ -111,6 +111,7 @@ public static class CommandCatalog
     public const string BackUpLibrary = "back-up-library";
     public const string RestoreLibrary = "restore-library";
     public const string KeyboardAndMouse = "keyboard-and-mouse";
+    public const string TvAndPhone = "tv-and-phone";
     public const string ToggleLibrary = "toggle-library";
     public const string ClearPlaylist = "clear-playlist";
     public const string MinimalInterface = "minimal-interface";
@@ -241,6 +242,7 @@ public static class CommandCatalog
         New(SaveDiagnostics, "Save diagnostics for a problem report", Tools),
         New(Preferences, "Preferences", Tools, "Ctrl+P"),
         New(KeyboardAndMouse, "Keyboard and mouse", Tools, "Ctrl+K"),
+        New(TvAndPhone, "TV and phone", Tools),
         New(Effects, "Effects and equaliser", Tools, "Ctrl+E"),
         New(Help, "Help", Tools, "F1"),
         New(CheckForUpdates, "Check for updates", Tools),
