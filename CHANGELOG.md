@@ -2,6 +2,14 @@
 
 Every version of rexplayer that reaches users, newest first. CI publishes a version when its number reaches `main`.
 
+## Unreleased
+
+### Added
+
+- **Fire TV companion app (`apps/firetv`).** Pair a Fire TV Stick with a 6-digit PIN over local Wi-Fi with zero external servers, mirror rexplayer's stage, library, watched folders and Up Next queue live, and stream video directly on the TV with range seek and WebVTT subtitles.
+- **Phone QR remote and folder sharing (`View -> TV and phone`).** Scan rexplayer's local QR code from a phone to open the mobile web remote, switch playback output between PC, Fire TV and Both, browse desktop watched folders and connected devices' shared folders, and manage phone folders in **My Folders** (directory handles + rescan where browsers allow, or folder/file upload to share clips cleanly to PC and Fire TV).
+- **Shared `todo/` and `tryout/` harness.** Added `scripts/todo.py`, `scripts/tryout.py`, `./dev.ps1 todo`, `./dev.ps1 tryout`, unit tests and CI checks for multi-agent work claims and hardware try-out cards.
+
 ## 0.36.0 - 2026-11-22
 
 ### Changed

@@ -67,7 +67,10 @@ The protocol version changes only when a field's meaning changes or a field disa
 | `src/Rex.Media.Audio` | Resampler, mixer, volume, sinks, device-format policy |
 | `src/Rex.Media.Audio.Wasapi` | The Windows audio adapter |
 | `src/Rex.Media.Engine` | The media session: mailbox, state machine, clocks, pipeline threads |
-| `src/Rex.Media.AppCore` | The command line and everything the app shares with it |
+| `src/Rex.Media.Net` | Zero-dependency HTTP/1.1, SSE, UDP discovery, pairing auth, and QR matrix encoder |
+| `src/Rex.Media.AppCore` | The command line and everything the app shares with it (including the LAN remote hub) |
+| `apps/firetv` | Native Android TV / Fire TV Kotlin companion app (`minSdk 25`, Compose TV + Media3) |
+| `todo` & `tryout` | Shared file-claimed task board (`./dev.ps1 todo`) and hardware verification cards (`./dev.ps1 tryout`) |
 | `src/Rex.Media.Vision` | Optional downloaded models: the catalogue, the installer, tensors and the interfaces Subject Lock calls |
 | `src/Rex.Media.Vision.WindowsML` | Runs the downloaded models through Windows ML (ADR-0019) |
 | `src/Rex.Media.Interop` | CsWin32 bindings and the only `unsafe` code |

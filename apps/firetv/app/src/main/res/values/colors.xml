@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rex_bg">#FF0D1014</color>
+    <color name="rex_surface">#FF171C24</color>
+    <color name="rex_accent">#FF4FC3F7</color>
+    <color name="rex_text">#FFF2F5F8</color>
+</resources>

@@ -322,6 +322,9 @@ public sealed partial class MainWindow
             case CommandCatalog.KeyboardAndMouse:
                 Forget(ShowKeyboardAndMouseAsync());
                 break;
+            case CommandCatalog.TvAndPhone:
+                Forget(ShowTvAndPhoneAsync());
+                break;
             case CommandCatalog.ShowLog:
                 Forget(ShowLogAsync());
                 break;

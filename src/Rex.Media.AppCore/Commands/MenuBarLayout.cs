@@ -34,7 +34,7 @@ public static class MenuBarLayout
             CommandCatalog.ZoomIn, CommandCatalog.ZoomOut, CommandCatalog.ResetZoom, CommandCatalog.ToggleNavigator, null, SubMenuPrefix + "window-size", null,
             CommandCatalog.Snapshot, CommandCatalog.ToggleStats, CommandCatalog.ToggleAlwaysOnTop]),
         ("View", [CommandCatalog.TogglePlaylist, CommandCatalog.ToggleLibrary, CommandCatalog.MinimalInterface, null, CommandCatalog.MediaInformation, CommandCatalog.ShowPosition, null,
-            CommandCatalog.Preferences, CommandCatalog.KeyboardAndMouse, null,
+            CommandCatalog.Preferences, CommandCatalog.KeyboardAndMouse, CommandCatalog.TvAndPhone, null,
             SubMenuPrefix + "library-backup", CommandCatalog.ClearPlaylist, CommandCatalog.ClearHistory]),
         ("Help", [CommandCatalog.ShortcutSheet, CommandCatalog.Help, null, CommandCatalog.ShowLog, CommandCatalog.OpenLogFolder, CommandCatalog.SaveDiagnostics, null, CommandCatalog.CheckForUpdates, CommandCatalog.WhatsNew, null, CommandCatalog.About]),
     ];

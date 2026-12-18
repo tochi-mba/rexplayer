@@ -481,3 +481,14 @@ CameraEffects.cs
 DeviceFollowPolicy.cs
 CaptureFeed.cs
 ListenChooser.cs
+QrCode.cs
+LanInterfaces.cs
+PairingAuth.cs
+HttpWire.cs
+LanDiscovery.cs
+LocalHttpServer.cs
+CompanionModels.cs
+MediaRegistry.cs
+SseEventHub.cs
+RemoteRouter.cs
+RemoteHub.cs

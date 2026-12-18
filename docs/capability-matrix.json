@@ -3577,8 +3577,8 @@
       "priority": "should",
       "oracles": "NET UIA (Playwright against the page)",
       "status": {
-        "windows": "planned",
-        "macos": "planned"
+        "windows": "verified",
+        "macos": "verified"
       }
     },
     {
@@ -4151,8 +4151,8 @@
       "priority": "must",
       "oracles": "NET",
       "status": {
-        "windows": "planned",
-        "macos": "planned"
+        "windows": "verified",
+        "macos": "verified"
       }
     },
     {

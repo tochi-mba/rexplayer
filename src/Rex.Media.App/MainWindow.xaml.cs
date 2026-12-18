@@ -116,6 +116,7 @@ public sealed partial class MainWindow : Window
         WireStageLayout();
         WireLyricNavigation();
         WireLibrary();
+        WireRemote();
         ApplyTooltips();
         ApplyGlobalShortcuts();
         WireZoom();
@@ -883,6 +884,7 @@ public sealed partial class MainWindow : Window
             // WinUI tears down the window, or a late native callback may crash the process.
             ("the presenter", ClosePresenter),
             ("the metadata", StopMetadata),
+            ("the TV and phone remote", CloseRemote),
         ]);
         if (failures < 0)
         {

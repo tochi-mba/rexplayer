@@ -15,6 +15,8 @@
 #   ./dev.ps1 lexicon <text-file>   check a file of commit messages for words this repository never uses
 #   ./dev.ps1 package [-Version v]  build the installer and the portable zip into dist/
 #   ./dev.ps1 site                  check the website
+#   ./dev.ps1 todo                  check the shared to-do list and its tests
+#   ./dev.ps1 tryout                check the try-out cards and their tests
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
@@ -175,7 +177,7 @@ function Invoke-Package {
 }
 
 switch ($Task) {
-    "help" { Get-Content $MyInvocation.MyCommand.Path | Select-Object -Skip 2 -First 15 | ForEach-Object { $_ -replace '^# ?', '' } }
+    "help" { Get-Content $MyInvocation.MyCommand.Path | Select-Object -Skip 2 -First 17 | ForEach-Object { $_ -replace '^# ?', '' } }
     "build" { Invoke-Build }
     "test" { Invoke-Test }
     "gate" { Invoke-Gate }
@@ -197,6 +199,14 @@ switch ($Task) {
     "site" {
         Invoke-Checked python @((Join-Path $root "scripts/check_site.py"))
         Invoke-Checked python @("-m", "unittest", "discover", "-s", (Join-Path $root "tests/site"), "-p", "test_*.py")
+    }
+    "todo" {
+        Invoke-Checked python @((Join-Path $root "scripts/todo.py"), "check")
+        Invoke-Checked python @("-m", "unittest", "discover", "-s", (Join-Path $root "tests/todo"), "-p", "test_*.py")
+    }
+    "tryout" {
+        Invoke-Checked python @((Join-Path $root "scripts/tryout.py"), "check")
+        Invoke-Checked python @("-m", "unittest", "discover", "-s", (Join-Path $root "tests/tryout"), "-p", "test_*.py")
     }
     default { throw "'$Task' is not a task. Run ./dev.ps1 help." }
 }

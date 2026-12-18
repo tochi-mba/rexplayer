@@ -47,6 +47,13 @@ public sealed partial class RepositoryTests
         "tests/site/pages.live.spec.js",
         "tests/site/test_release_media.py",
         "tests/site/test_release_notes.py",
+        "scripts/todo.py",
+        "scripts/tryout.py",
+        "tests/todo/test_todo.py",
+        "tests/tryout/test_tryout.py",
+        "src/Rex.Media.AppCore/Remote/WebAssets/remote.js",
+        "tests/remote/remote.test.mjs",
+        "apps/firetv/gradlew.bat",
     ];
 
     /// <summary>Folders whose every source file implements a published format and must say which.</summary>

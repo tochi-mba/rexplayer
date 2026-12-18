@@ -740,6 +740,14 @@ public sealed record PlayerSettings
 
     public SideButtonChoice SideButtons { get; init; } = SideButtonChoice.PreviousNext;
 
+    // TV and phone remote (SEC-04: off by default, LAN-only, zero external servers)
+
+    public bool RemoteEnabled { get; init; }
+
+    public int RemotePort { get; init; } = 45870;
+
+    public string? RemoteInterfaceIp { get; init; }
+
     private static int Rgb(int value) => value & 0xFFFFFF;
 
     private static double Decibels(double value) => double.IsFinite(value) ? Math.Clamp(value, -20, 20) : 0;
@@ -857,6 +865,8 @@ public sealed record PlayerSettings
             Metadata = metadata,
             OnlineLookups = false,
             Performance = Enum.IsDefined(Performance) ? Performance : PerformanceChoice.Automatic,
+            RemotePort = RemotePort is 0 or (>= 1024 and <= 65535) ? RemotePort : 45870,
+            RemoteInterfaceIp = string.IsNullOrWhiteSpace(RemoteInterfaceIp) ? null : RemoteInterfaceIp.Trim(),
         };
     }
 }

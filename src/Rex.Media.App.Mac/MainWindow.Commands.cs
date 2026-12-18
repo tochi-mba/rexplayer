@@ -128,6 +128,9 @@ public sealed partial class MainWindow
             case CommandCatalog.KeyboardAndMouse:
                 ShowShortcutEditor();
                 return true;
+            case CommandCatalog.TvAndPhone:
+                ShowTvAndPhone();
+                return true;
             case CommandCatalog.ShortcutSheet:
                 ShowShortcutSheet();
                 return true;

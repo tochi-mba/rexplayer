@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080a09">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="rexplayer">
+<title>rexplayer remote</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/remote.css">
+</head>
+<body data-tab="remote">
+<div id="net-banner" class="net-banner" role="status" hidden>Reconnecting...</div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-row">
+      <span class="wordmark">rexplayer</span>
+      <span class="rex-tag">REX</span>
+      <span id="host-badge" class="role-tag">LAN</span>
+    </div>
+    <small id="conn-status">connecting...</small>
+  </div>
+  <div id="output-pill" class="role-tag">Desktop</div>
+</header>
+
+<section id="pin-overlay" class="card pin-card" hidden>
+  <h2>Pair with rexplayer</h2>
+  <p class="empty">Enter the 6-digit code shown in rexplayer (View -&gt; TV and phone), or scan the QR code.</p>
+  <div class="row">
+    <input type="text" id="device-name-input" maxlength="32" placeholder="Device name (optional)" aria-label="Device name">
+  </div>
+  <div class="row">
+    <input type="password" id="pin-input" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="Pairing code">
+    <button id="pin-submit" class="primary">Pair</button>
+  </div>
+  <div id="pin-error" class="empty warn-text"></div>
+</section>
+
+<nav class="tabs" id="tabs" role="tablist">
+  <button class="tab active" data-tab="remote" role="tab" aria-selected="true"><span>Remote</span></button>
+  <button class="tab" data-tab="library" role="tab" aria-selected="false"><span>Library</span></button>
+  <button class="tab" data-tab="folders" role="tab" aria-selected="false"><span>My Folders</span></button>
+  <button class="tab" data-tab="devices" role="tab" aria-selected="false"><span>Devices</span></button>
+</nav>
+
+<main>
+  <section id="tab-remote" class="tab-panel">
+    <div class="card">
+      <div class="now-head">
+        <img id="now-art" class="art-thumb" alt="Cover artwork" hidden>
+        <div class="now-meta">
+          <div id="now-title" class="now-title">Nothing playing</div>
+          <div id="now-artist" class="empty">Pick something from Library or My Folders</div>
+          <div id="now-lyric" class="lyric-line" hidden></div>
+        </div>
+      </div>
+
+      <div id="phone-player-wrap" class="phone-player-wrap" hidden>
+        <video id="phone-video" class="phone-player" controls playsinline></video>
+        <audio id="phone-audio" class="phone-audio" controls hidden></audio>
+        <div id="phone-player-label" class="empty"></div>
+      </div>
+
+      <div class="row">
+        <span id="time-elapsed" class="pct">0:00</span>
+        <input type="range" id="seek-bar" min="0" max="100" step="0.5" value="0" aria-label="Seek position">
+        <span id="time-duration" class="pct">0:00</span>
+      </div>
+
+      <div class="transport-row">
+        <button id="btn-prev" class="chip" aria-label="Previous">Prev</button>
+        <button id="btn-back10" class="chip" aria-label="Back 10 seconds">-10s</button>
+        <button id="btn-play" class="primary play-btn" aria-label="Play or pause">Play</button>
+        <button id="btn-fwd10" class="chip" aria-label="Forward 10 seconds">+10s</button>
+        <button id="btn-next" class="chip" aria-label="Next">Next</button>
+        <button id="btn-stop" class="chip" aria-label="Stop">Stop</button>
+      </div>
+
+      <div class="row">
+        <label for="volume-bar">Volume</label>
+        <input type="range" id="volume-bar" min="0" max="1" step="0.02" value="1">
+        <button id="btn-mute" class="chip" aria-pressed="false">Mute</button>
+      </div>
+
+      <div class="chips">
+        <button id="btn-shuffle" class="chip" aria-pressed="false">Shuffle</button>
+        <button id="btn-repeat" class="chip" aria-pressed="false">Repeat: Off</button>
+        <button id="btn-speed" class="chip">1x</button>
+        <button id="btn-subtitles" class="chip" aria-pressed="true">Subtitles</button>
+      </div>
+
+      <h2>Play on</h2>
+      <div id="output-targets" class="chips" role="group" aria-label="Playback target">
+        <button class="chip" data-target="phone" aria-pressed="false">This Phone</button>
+        <button class="chip lit" data-target="desktop" aria-pressed="true">Desktop</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Up Next <span id="queue-count" class="pct"></span></h2>
+      <div id="queue-list"></div>
+      <div id="queue-empty" class="empty">Queue is empty.</div>
+    </div>
+  </section>
+
+  <section id="tab-library" class="tab-panel" hidden>
+    <div class="card">
+      <h2>Browse Library &amp; Watched Folders</h2>
+      <div class="chips" id="lib-views" role="group" aria-label="Library view">
+        <button class="chip lit" data-view="All">All</button>
+        <button class="chip" data-view="Movies">Movies</button>
+        <button class="chip" data-view="TVShows">Shows</button>
+        <button class="chip" data-view="Music">Music</button>
+        <button class="chip" data-view="Videos">Videos</button>
+        <button class="chip" data-view="Pictures">Pictures</button>
+      </div>
+      <div class="chips" id="lib-devices" role="group" aria-label="Filter by device"></div>
+      <div class="chips" id="lib-folders" role="group" aria-label="Filter by watched folder"></div>
+      <div class="row">
+        <input type="text" id="lib-search" placeholder="Search title, artist, album, folder..." aria-label="Search library">
+        <button id="lib-refresh" class="chip">Refresh</button>
+      </div>
+      <div id="lib-items"></div>
+      <div id="lib-empty" class="empty" hidden>No matching media in watched folders.</div>
+    </div>
+  </section>
+
+  <section id="tab-folders" class="tab-panel" hidden>
+    <div class="card">
+      <h2>My Phone Folders</h2>
+      <p class="empty">Add folders from your phone to play locally or share them with rexplayer and your TV. Tap Rescan after adding new files (mobile browsers cannot watch folders while closed).</p>
+      <div class="chips">
+        <button id="btn-add-folder" class="primary">Add folder</button>
+        <button id="btn-add-files" class="chip">Pick files</button>
+      </div>
+      <input type="file" id="fallback-dir-input" webkitdirectory directory multiple hidden>
+      <input type="file" id="fallback-files-input" multiple accept="video/*,audio/*,image/*" hidden>
+      <div id="folder-upload-status" class="notice" hidden></div>
+      <div id="phone-folders-list"></div>
+      <div id="phone-folders-empty" class="empty">No phone folders added yet.</div>
+    </div>
+  </section>
+
+  <section id="tab-devices" class="tab-panel" hidden>
+    <div class="card">
+      <h2>Connected Room Devices</h2>
+      <p class="empty">Everything runs directly over your local Wi-Fi with zero external servers.</p>
+      <div id="devices-list"></div>
+    </div>
+  </section>
+</main>
+
+<script src="/remote.js"></script>
+</body>
+</html>
