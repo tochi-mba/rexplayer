@@ -109,8 +109,8 @@ public sealed class MatroskaDemuxer : IDemuxer
 
         foreach (var (id, offset) in later)
         {
-            var at = _segmentStart + offset;
-            if (!seen.Contains(id) && at < _segmentEnd && source.CanSeek && TryReadHeader(at, out var foundId, out var size, out var dataStart) && foundId == id && size != Ebml.UnknownSize)
+            // Compared by subtraction: a position near the largest number would wrap when added to the segment's start.
+            if (!seen.Contains(id) && offset < _segmentEnd - _segmentStart && source.CanSeek && TryReadHeader(_segmentStart + offset, out var foundId, out var size, out var dataStart) && foundId == id && size != Ebml.UnknownSize)
             {
                 Read(id, dataStart, size);
             }
@@ -189,7 +189,7 @@ public sealed class MatroskaDemuxer : IDemuxer
                     break;
                 case MatroskaId.Cues:
                     // A cue pointing past the end of the file (damage, or a file cut short) would send a seek nowhere.
-                    _cues.AddRange(MatroskaMetadata.ReadCues(body).Where(cue => cue.Position >= 0 && _segmentStart + cue.Position < Math.Min(_segmentEnd, _stream.Length ?? long.MaxValue)));
+                    _cues.AddRange(MatroskaMetadata.ReadCues(body).Where(cue => cue.Position >= 0 && cue.Position < Math.Min(_segmentEnd, _stream.Length ?? long.MaxValue) - _segmentStart));
                     break;
                 case MatroskaId.Chapters:
                     chapters.AddRange(MatroskaMetadata.ReadChapters(body));
@@ -452,7 +452,7 @@ public sealed class MatroskaDemuxer : IDemuxer
             if (id == MatroskaId.Cluster)
             {
                 var time = 0L;
-                if (TryReadHeader(dataStart, out var childId, out var childSize, out var childStart) && childId == MatroskaId.Timestamp && childSize <= 8)
+                if (TryReadHeader(dataStart, out var childId, out var childSize, out var childStart) && childId == MatroskaId.Timestamp && childSize is >= 0 and <= 8)
                 {
                     time = (long)Math.Min(Ebml.UInt(ReadAt(childStart, childSize)), long.MaxValue);
                 }

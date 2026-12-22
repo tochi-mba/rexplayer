@@ -15,6 +15,11 @@ public sealed class AviDemuxerFactory : IDemuxerFactory
 /// <summary>RIFF AVI streams, including additional OpenDML AVIX segments.</summary>
 public sealed class AviDemuxer : IDemuxer
 {
+    /// <summary>The largest chunk read as one packet; a larger one is damage, not a frame.</summary>
+    private const int MaxChunkBytes = 64 << 20;
+
+    /// <summary>How deep lists may nest inside the movie data; OpenDML nests one, and following more would exhaust the stack.</summary>
+    private const int MaxListDepth = 8;
     private readonly IByteSource _source;
     private readonly ByteCursor _stream;
     private readonly List<StreamHeader> _headers = [];
@@ -56,13 +61,15 @@ public sealed class AviDemuxer : IDemuxer
         while (_next < _chunks.Count)
         {
             var chunk = _chunks[_next++];
-            if ((uint)chunk.Stream >= (uint)_headers.Count || chunk.Size > int.MaxValue) continue;
+            if ((uint)chunk.Stream >= (uint)_headers.Count || chunk.Size > MaxChunkBytes) continue;
             var header = _headers[chunk.Stream];
             var units = _units[chunk.Stream];
             var advance = header.SampleSize > 0 ? Math.Max(1, chunk.Size / header.SampleSize) : 1;
             var pts = header.Time(units);
             _units[chunk.Stream] = checked(units + advance);
             _stream.Seek(chunk.Offset);
+            // Checked before any memory is taken: the size is whatever the file says, and a tiny file can claim gigabytes.
+            if (_stream.Remaining is { } left && chunk.Size > left) throw new MediaFormatException("An AVI chunk runs past the end of the file.");
             return Packet.Create(chunk.Stream, _stream.ReadBuffer((int)chunk.Size), pts, pts, header.Time(advance), chunk.Keyframe);
         }
 
@@ -201,11 +208,12 @@ public sealed class AviDemuxer : IDemuxer
 
     private void ScanMovie(CancellationToken cancellationToken)
     {
-        foreach (var range in _movie) ScanChunks(range.Start, range.End, cancellationToken);
+        foreach (var range in _movie) ScanChunks(range.Start, range.End, 1, cancellationToken);
     }
 
-    private void ScanChunks(long start, long end, CancellationToken cancellationToken)
+    private void ScanChunks(long start, long end, int depth, CancellationToken cancellationToken)
     {
+        if (depth > MaxListDepth) throw new MediaFormatException("The AVI movie data nests lists deeper than rexplayer accepts.");
         Span<byte> id = stackalloc byte[4];
         for (var position = start; position + 8 <= end;)
         {
@@ -217,7 +225,7 @@ public sealed class AviDemuxer : IDemuxer
             if (FourCC.Matches(id, "LIST") && size >= 4)
             {
                 _stream.Skip(4);
-                ScanChunks(_stream.Position, Math.Min(end, data + size), cancellationToken);
+                ScanChunks(_stream.Position, Math.Min(end, data + size), depth + 1, cancellationToken);
             }
             else if (StreamNumber(id) is var stream && stream >= 0)
             {
@@ -278,8 +286,9 @@ public sealed class AviDemuxer : IDemuxer
             var duration = Time(Length);
             if (Kind == "auds") return WaveFormat.Parse(Format, false).ToTrack(id, duration);
             if (Kind != "vids" || Format.Length < 40) return new TrackInfo { Id = id, Codec = CodecId.Unknown, Duration = duration };
-            var width = Math.Abs(BinaryPrimitives.ReadInt32LittleEndian(Format.AsSpan(4)));
-            var height = Math.Abs(BinaryPrimitives.ReadInt32LittleEndian(Format.AsSpan(8)));
+            // Through a long: the most negative 32-bit number has no positive counterpart to give back.
+            var width = (int)Math.Min(Math.Abs((long)BinaryPrimitives.ReadInt32LittleEndian(Format.AsSpan(4))), int.MaxValue);
+            var height = (int)Math.Min(Math.Abs((long)BinaryPrimitives.ReadInt32LittleEndian(Format.AsSpan(8))), int.MaxValue);
             var compression = FourCC.ToString(Format.AsSpan(16, 4)).ToUpperInvariant();
             var codec = compression switch { "XVID" or "DIVX" or "DX50" or "MP4V" or "M4S2" => CodecId.Mpeg4Part2, "MJPG" => CodecId.Mjpeg, "H264" or "X264" or "AVC1" => CodecId.H264, _ => CodecId.Unknown };
             return new TrackInfo { Id = id, Codec = codec, CodecPrivate = Format.Length > 40 ? Format[40..] : [], Duration = duration, Video = new VideoTrackInfo { Width = width, Height = height, FrameRate = new Rational(Rate, Scale) } };

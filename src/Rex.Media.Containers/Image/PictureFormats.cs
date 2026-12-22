@@ -295,7 +295,7 @@ public static class PictureFormats
             size = boxes.Length - at;
         }
 
-        if (size < header || at + size > boxes.Length)
+        if (size < header || size > boxes.Length - at)
         {
             return false;
         }

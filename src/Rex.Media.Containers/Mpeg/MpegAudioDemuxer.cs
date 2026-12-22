@@ -118,6 +118,11 @@ public sealed class MpegAudioDemuxer : IDemuxer
         _first = first;
         _window.Reset(firstAt);
         _freeFormatLength = _first.BitrateKbps == 0 ? FreeFormatLength(firstAt, _first) : 0;
+        if (_first.BitrateKbps == 0 && _freeFormatLength <= 0)
+        {
+            // With no second header near enough to measure by, every frame would be read as empty, for ever.
+            throw new MediaFormatException("The free-format MPEG audio frames have no length that can be found.");
+        }
 
         // A first frame carrying an encoder tag is silence written to hold the tag, not audio.
         var firstLength = FrameLength(_first);

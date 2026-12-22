@@ -14,6 +14,9 @@ internal sealed class Mp4Track
     /// <summary>The most samples rexplayer accepts in one track; more is a hostile file, not media.</summary>
     public const int MaxSamples = 50_000_000;
 
+    /// <summary>How deep "wave" boxes may nest; QuickTime nests one, and following more would exhaust the stack.</summary>
+    private const int MaxWaveDepth = 4;
+
     public int Id { get; set; }
 
     public string Handler { get; set; } = string.Empty;
@@ -288,7 +291,12 @@ internal sealed class Mp4Track
 
         foreach (var box in boxes)
         {
-            ReadAudioChild(data, box);
+            ReadAudioChild(data, box, 1);
+        }
+
+        if (Channels > AudioFormat.MaxChannels)
+        {
+            throw new MediaFormatException("An MP4 audio track claims more channels than rexplayer accepts.");
         }
 
         if (Codec == CodecId.Pcm && PcmFormat is SampleFormat.S8 or SampleFormat.U8)
@@ -297,7 +305,7 @@ internal sealed class Mp4Track
         }
     }
 
-    private void ReadAudioChild(ReadOnlySpan<byte> data, Mp4Box box)
+    private void ReadAudioChild(ReadOnlySpan<byte> data, Mp4Box box, int depth)
     {
         var body = data[box.Start..box.End];
         switch (box.Type)
@@ -305,11 +313,11 @@ internal sealed class Mp4Track
             case "esds":
                 ReadElementaryStreamDescriptor(body);
                 break;
-            case "wave":
+            case "wave" when depth <= MaxWaveDepth:
                 // QuickTime wraps the real descriptor (and an endianness box) one level down.
                 foreach (var inner in Mp4Boxes.Children(body))
                 {
-                    ReadAudioChild(body, inner);
+                    ReadAudioChild(body, inner, depth + 1);
                 }
 
                 break;
