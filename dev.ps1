@@ -209,6 +209,10 @@ switch ($Task) {
         Invoke-Checked python @((Join-Path $root "scripts/check_site.py"))
         Invoke-Checked python @((Join-Path $root "scripts/check_release_notes.py"))
         Invoke-Checked python @((Join-Path $root "scripts/check_release_media.py"))
+        Invoke-Checked python @((Join-Path $root "scripts/todo.py"), "check")
+        Invoke-Checked python @((Join-Path $root "scripts/tryout.py"), "check")
+        Invoke-Checked python @("-m", "unittest", "discover", "-s", (Join-Path $root "tests/todo"), "-p", "test_*.py")
+        Invoke-Checked python @("-m", "unittest", "discover", "-s", (Join-Path $root "tests/tryout"), "-p", "test_*.py")
         Invoke-Checked python @("-m", "unittest", "discover", "-s", (Join-Path $root "tests/site"), "-p", "test_*.py")
     }
     default { throw "'$Task' is not a task. Run ./dev.ps1 help." }

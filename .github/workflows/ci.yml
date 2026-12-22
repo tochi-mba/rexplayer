@@ -329,6 +329,14 @@ jobs:
           python3 scripts/check_release_media.py
           python3 -m unittest discover -s tests/site -p "test_*.py"
 
+      # The shared list of work and the cards for what a person checks by hand (AGENTS.md).
+      - name: Check the to-do list, the try-out cards and their scripts
+        run: |
+          python3 scripts/todo.py check
+          python3 -m unittest discover -s tests/todo -p "test_*.py"
+          python3 scripts/tryout.py check
+          python3 -m unittest discover -s tests/tryout -p "test_*.py"
+
       - name: Test the page script
         run: node --test tests/site/app.test.mjs
 

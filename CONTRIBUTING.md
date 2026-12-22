@@ -51,6 +51,8 @@ You need the .NET 10 SDK, Python 3, Node 22 and, to build the installer, Inno Se
 - A CHANGELOG entry for anything a user would notice.
 - No new warning suppressions without a written reason beside them (in `.editorconfig`, the
   project file, or the `Justification` of the attribute).
+- Work you found and did not do is a task in `todo/`; a task you finished is deleted in the
+  same change; something only a person can check has a card in `tryout/`.
 - You have read the whole diff and can explain it, whoever or whatever typed it
   (AGENTS.md, "Who answers for a change").
 

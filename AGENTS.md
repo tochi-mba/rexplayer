@@ -60,6 +60,21 @@ Much of this repository is written with agents. That changes who types, not who 
   change to what the app sends over the network, a change to the updater or the release
   workflows, and a new warning suppression. A person decides these and says so in the pull request.
 
+## The to-do list and the try-outs
+
+`todo/` is the shared list of work, one file per task; `scripts/todo.py` reads and claims it
+(`todo/README.md`). Before starting work that is on it, `python scripts/todo.py claim <id>` (set
+`REXPLAYER_TODO_OWNER` to your session's name); it refuses a task someone else holds. Delete the
+task's file (`todo.py done <id>`) in the change that finishes it, and `add` work you find and will
+not do now, so nothing an agent noticed is lost in a chat. A task that waits on the owner is
+`blocked` and says what it waits for. Keep a task to what one change can finish.
+
+`tryout/` holds what only a person at real hardware can check, one card per check
+(`tryout/STRATEGY.md`); `scripts/tryout.py plan` groups them by the gear they need. Add a card in
+the change that makes something CI cannot run, hear or see, and `reset` a card when you change what
+it checks. A card never gates or hides a feature, and a passed card is not a `verified` row: only
+a test or a recorded hardware run is. CI runs `todo.py check` and `tryout.py check`.
+
 ## Machine interface
 
 `rexplay` is the stable surface for scripts and agents.
@@ -118,6 +133,8 @@ The protocol version changes only when a field's meaning changes or a field disa
 | `tests/Rex.Media.Vision.Windows.Tests` | The downloaded models run for real on the processor and the graphics card (skipped when absent) |
 | `tests/Rex.Media.TestKit` | Builders, signals, fakes and the `[Capability]` attribute |
 | `tools/PerfTour` | The measuring tool behind `./dev.ps1 measure`: drives the published player and times what people feel |
+| `todo/` | The shared list of work, one file per task (`scripts/todo.py`) |
+| `tryout/` | Cards for what a person checks by hand on real hardware (`scripts/tryout.py`) |
 | `site/` | The website, checked by `scripts/check_site.py` and `tests/site` |
 | `installer/` | The Inno Setup installer and its build script |
 | `docs/` | Architecture, decisions, the capability matrix, testing and fixtures |

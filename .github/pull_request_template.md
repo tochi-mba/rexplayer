@@ -11,6 +11,7 @@
 - [ ] New parsers start with a `// Spec:` line and have fixtures
 - [ ] Capability rows changed only together with `[Capability]` tests
 - [ ] A screen changed on one shell is changed on the other, or its Look row says why not
+- [ ] Finished tasks are deleted from `todo/`, work found and left is added, and what only a person can check has a `tryout/` card
 - [ ] The CHANGELOG says what a user would notice
 - [ ] No new runtime package, network destination or warning suppression, or this description says why
 - [ ] The text of this pull request describes rexplayer only in its own terms
