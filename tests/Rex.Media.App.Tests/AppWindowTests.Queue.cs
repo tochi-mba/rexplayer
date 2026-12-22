@@ -75,7 +75,7 @@ public sealed partial class AppWindowTests
     [Capability("PB-12")]
     public void ShufflePlaysEverySongOnceBeforeTheQueueEnds()
     {
-        string[] names = ["Lonely At The Top", "Terminator", "Sungba", "Joha", "Peace Be Unto You"];
+        string[] names = ["Lonely At The Top", "Terminator", "Sungba", "Joha", "Peace Be Unto You", "Organise", "Dull", "Nzaza"];
         using var app = AppProcess.Start([.. names.Select(name => Named(name, 1))]);
         Wait.For(() => app.Status().Title is { Length: > 0 }, "the first song");
         app.Press("ShuffleButton");
@@ -86,6 +86,10 @@ public sealed partial class AppWindowTests
         // Whatever the order, nothing is skipped and nothing plays twice.
         Assert.Equal(played.Distinct().Count(), played.Count);
         Assert.Subset(names.ToHashSet(), played.ToHashSet());
+
+        // And it is a shuffle: the seven songs after the first did not simply play as queued
+        // (one chance in 5040 of a true shuffle doing that).
+        Assert.NotEqual(names, played);
         app.Press("ShuffleButton");
         Wait.For(() => app.LogText.Contains("Shuffle off", StringComparison.Ordinal), "shuffle to be off");
         Assert.Equal(0, app.Close());

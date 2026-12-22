@@ -4,8 +4,8 @@ Everything rexplayer does or will do, generated from `capability-matrix.json`, w
 **verified** on a platform only while a test marked with its id passes there; **built** means the code exists but the
 row is not fully proved yet; **not-applicable** and **gap** rows are explained in the [parity ledger](parity.md).
 
-Windows: 149 planned, 53 built, 99 verified, 1 verified-hardware, 27 post-1.0.
-macOS: 147 planned, 54 built, 97 verified, 1 verified-hardware, 27 post-1.0, 2 not-applicable, 1 gap.
+Windows: 150 planned, 55 built, 96 verified, 1 verified-hardware, 27 post-1.0.
+macOS: 148 planned, 54 built, 96 verified, 1 verified-hardware, 27 post-1.0, 2 not-applicable, 1 gap.
 
 ## Playback core
 
@@ -32,7 +32,7 @@ macOS: 147 planned, 54 built, 97 verified, 1 verified-hardware, 27 post-1.0, 2 n
 | PB-19 | Audio delay | ±50 ms steps (J/K), reset, exact entry; range ±10 s; optionally remembered per file | M5 | must | built | built |
 | PB-20 | Subtitle delay & sync | ±50 ms steps (G/H); speed/FPS factor; three-key sync-by-bookmark (mark audio, mark subtitle, apply); reset | M5 | must | built | built |
 | PB-21 | Sleep timer | Stop or pause after N minutes or at the end of the current item, with a fade-out | M6 | should | verified | verified |
-| PB-22 | Play-and-exit / play-and-stop / play-and-pause | CLI and settings | M4 | must | verified | verified |
+| PB-22 | Play-and-exit / play-and-stop / play-and-pause | CLI and settings | M4 | must | planned | planned |
 | PB-23 | Start/stop/run time per item | `--start`, `--stop`, `--run-time`; per-item options in the playlist | M4 | should | built | built |
 | PB-24 | Corrupt-file resilience | Skip bad access units, keep playing other streams, rebuild a missing MP4/AVI index by scanning (with progress) | M3/M7 | must | planned | planned |
 | PB-25 | Instant start | Cold start under 300 ms to UI; open to first frame under 500 ms on the hardware lane | M15 | must | planned | planned |
@@ -43,7 +43,7 @@ macOS: 147 planned, 54 built, 97 verified, 1 verified-hardware, 27 post-1.0, 2 n
 
 | ID | Capability | Details | Milestone | Priority | Windows | macOS |
 |---|---|---|---|---|---|---|
-| FMT-C01 | WAV / RF64 / BW64 / Wave64 | WAVE_FORMAT_EXTENSIBLE, channel masks, `LIST/INFO`, `bext`, cue chunks | M1 | must | verified | verified |
+| FMT-C01 | WAV / RIFX / RF64 / BW64 | WAVE_FORMAT_EXTENSIBLE, channel masks, `LIST/INFO` tags before or after the sound, the 64-bit `ds64` data size | M1 | must | verified | verified |
 | FMT-C02 | AIFF / AIFF-C | Big-endian PCM, `sowt`, float, markers | M1 | must | verified | verified |
 | FMT-C03 | MPEG audio elementary (MP1/2/3) | Xing/Info/VBRI headers for duration and seek, LAME gapless delay/padding, ID3v1/v2, APEv2 at the tail | M2 | must | verified | verified |
 | FMT-C04 | FLAC native | STREAMINFO, SEEKTABLE, PICTURE, VORBIS_COMMENT, CUESHEET; frame-scan seek when there is no seektable | M2 | must | verified | verified |
@@ -180,7 +180,7 @@ macOS: 147 planned, 54 built, 97 verified, 1 verified-hardware, 27 post-1.0, 2 n
 | AU-09 | Room reverb / spatialiser | Room size, width, wet, dry, damping | M11 | could | planned | planned |
 | AU-10 | Stereo widener | Delay 1–100 ms, feedback, cross-feed, dry mix | M11 | could | planned | planned |
 | AU-11 | Stereo mode | Stereo / mono / left only / right only / reverse; headphone cross-feed (S); matrix-surround decode (C) | M5 | must | verified | verified |
-| AU-12 | Channel layouts & downmix | Mono→7.1 input; standard-coefficient 5.1/7.1→stereo downmix, LFE policy, centre/surround levels; honours the Windows speaker configuration; upmix off by default | M5 | must | verified | verified |
+| AU-12 | Channel layouts & downmix | Mono to 7.1 and height speakers in; a fixed matrix folds 5.1/7.1 to stereo with the centre and surrounds at −3 dB and the LFE left out, scaled so full scale cannot clip; the output takes the layout the device reports; nothing is upmixed beyond mono to both fronts | M5 | must | verified | verified |
 | AU-13 | ReplayGain / R128 | Off / track / album; preamp; fallback gain for untagged files; peak protection; reads ID3 TXXX, Vorbis, APE and Opus R128 tags | M5 | should | verified | verified |
 | AU-14 | Loudness normaliser (real-time) | Target level, window; off by default | M11 | should | planned | planned |
 | AU-15 | Pitch-preserving speed | WSOLA time-stretch across 0.25–4×; toggle to "chipmunk" mode | M5 | must | verified | verified |
@@ -198,7 +198,7 @@ macOS: 147 planned, 54 built, 97 verified, 1 verified-hardware, 27 post-1.0, 2 n
 
 | ID | Capability | Details | Milestone | Priority | Windows | macOS |
 |---|---|---|---|---|---|---|
-| VID-01 | Hardware decoding policy | Auto (D3D11VA zero-copy) / off / per-codec; automatic software fallback on failure, with the reason in stats | M3 | must | verified | verified |
+| VID-01 | Hardware decoding policy | Auto (D3D11VA zero-copy) / off / per-codec; automatic software fallback on failure, with the reason in stats | M3 | must | built | verified |
 | VID-02 | Frame pacing | Flip-model vsync; cadence-correct 23.976/25/29.97 on 60/120/144 Hz; dropped/late accounting; optional refresh-rate matching in fullscreen | M3/M11 | must | built | built |
 | VID-03 | Fullscreen | F, double-click, Esc to leave; target monitor setting (current / specific); fullscreen controller auto-hides (1.5 s default) and the cursor hides after 1 s | M4 | must | verified | verified |
 | VID-04 | Window sizing | ¼, ½, 1:1, 2× (Alt+1..4); fit to screen; "resize window to video" setting; autoscale toggle (O) and scale factor (Alt+O / Alt+Shift+O) | M4 | must | verified | verified |
@@ -222,8 +222,8 @@ macOS: 147 planned, 54 built, 97 verified, 1 verified-hardware, 27 post-1.0, 2 n
 | VID-22 | HDR passthrough | HDR10 metadata to an HDR-enabled display (Advanced Color) | M15 | should | planned | planned |
 | VID-23 | Colour pipeline correctness | BT.601/709/2020 matrices, limited/full range, chroma siting, flagged-vs-guessed colorimetry | M3 | must | verified | verified |
 | VID-24 | Scaling quality | Bilinear / Catmull-Rom / Lanczos3; chroma upsampling quality | M11 | should | planned | planned |
-| VID-25 | Late-frame policy | Drop late frames (default on), skip-to-keyframe when far behind, stats | M3 | must | verified | verified |
-| VID-26 | Title on start | OSD shows the title for 3 s (configurable, can be disabled), position setting | M4 | should | verified | verified |
+| VID-25 | Late-frame policy | A picture that is late against the clock is dropped, never shown late; the dropped count is in the playback statistics | M3 | must | verified | verified |
+| VID-26 | Title on start | An item's title is announced on screen as it starts; the setting (0–30 s, default 3) turns it off at 0, and on macOS is also how long the title stays (Windows shows it for its usual message time) | M4 | should | verified | verified |
 | VID-27 | Always on top | Never / always / while playing | M4 | must | verified | verified |
 | VID-28 | Picture-in-picture | Compact always-on-top mini window with minimal controls | M15 | should | planned | planned |
 | VID-29 | Power management | Display stays awake while video plays; audio-only blocks system sleep but not the screen saver; released when paused or stopped | M4 | must | built | built |
@@ -367,7 +367,7 @@ macOS: 147 planned, 54 built, 97 verified, 1 verified-hardware, 27 post-1.0, 2 n
 | TOOL-08 | Program guide | EPG from transport-stream EIT tables | M12 | could | planned | planned |
 | TOOL-09 | Updater | Automatic check (off / daily / weekly), background resumable download + sha256 verify, install automatically, on close, tonight or now with the session restored paused, remind / skip, release notes shown | M4 | should | verified | verified |
 | TOOL-10 | Diagnostics bundle | Logs + redacted settings + system/codec report → zip for issue reports | M4 | should | verified | verified |
-| TOOL-11 | System probe | `rexplay probe --system`: MF decoders/encoders present, hardware decode caps per codec/resolution, audio endpoints, displays/HDR state | M3 | must | verified | verified |
+| TOOL-11 | System report | `rexplay probe --system` prints, as text or one JSON document, what the host found: the operating system, who decodes each codec (rexplayer, the system in software, the graphics card), the graphics adapter and the default audio output's mix format. The gathering runs in each command line's host and has no test of its own | M3 | must | verified | verified |
 | TOOL-12 | Portable mode | Settings and library beside the exe when `rexplayer.portable` exists | M15 | should | planned | planned |
 | TOOL-13 | Broadcast manager (scheduled multi-channel outputs) | - | post | could | post-1.0 | post-1.0 |
 
@@ -388,7 +388,7 @@ macOS: 147 planned, 54 built, 97 verified, 1 verified-hardware, 27 post-1.0, 2 n
 | WIN-11 | Power awareness | VID-29 power requests; pause on sleep, re-open devices on resume | M4/M11 | must | built | built |
 | WIN-12 | Architectures | x64 (M); ARM64 native (S) through cross-platform `Vector128` SIMD paths | M0/M15 | must/should | planned | planned |
 | WIN-13 | Minimum OS | Windows 10 1809 (build 17763) and Windows 11; Windows 11 is the primary target | M0 | must | built | built |
-| WIN-14 | Crash recovery | Global handlers (house), "rexplayer closed unexpectedly - resume where you were?" on next start, opt-in local minidumps, nothing uploaded | M4 | must | verified | verified |
+| WIN-14 | Crash recovery | Unhandled failures are logged; a marker of what was playing and where outlives an unclean end and is removed by a clean close; the next start offers to resume from it; opt-in local crash dumps on macOS only; nothing uploaded | M4 | must | built | verified |
 | WIN-15 | Share / "Open with" from apps | - | post | could | post-1.0 | post-1.0 |
 | WIN-16 | URL protocol handler | Deliberately not registered (attack surface without user value) | - | wont | post-1.0 | post-1.0 |
 

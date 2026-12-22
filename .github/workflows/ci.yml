@@ -4,10 +4,14 @@ on:
   push:
     branches: [main]
   pull_request:
+    # edited: the commit-text check reads the title and the description, so it runs again when they change.
+    types: [opened, synchronize, reopened, edited]
 
+# A newer push replaces a pull request's run. A run on main is never cancelled: it may be in the
+# middle of publishing a release, and a published release is never replaced.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -53,6 +57,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           $messages = if ($env:BASE_SHA -and $env:BASE_SHA -notmatch '^0+$') { git log --format=%B "$($env:BASE_SHA)..HEAD" } else { git log -1 --format=%B }
+          if ($LASTEXITCODE -ne 0) { throw "Could not read the commits to check." }
           ($env:PR_TITLE, $env:PR_BODY, ($messages -join "`n")) -join "`n" | Set-Content commit-text.txt
           ./dev.ps1 lexicon commit-text.txt
 
@@ -324,6 +329,14 @@ jobs:
           python3 scripts/check_release_media.py
           python3 -m unittest discover -s tests/site -p "test_*.py"
 
+      # The shared list of work and the cards for what a person checks by hand (AGENTS.md).
+      - name: Check the to-do list, the try-out cards and their scripts
+        run: |
+          python3 scripts/todo.py check
+          python3 -m unittest discover -s tests/todo -p "test_*.py"
+          python3 scripts/tryout.py check
+          python3 -m unittest discover -s tests/tryout -p "test_*.py"
+
       - name: Test the page script
         run: node --test tests/site/app.test.mjs
 
@@ -361,6 +374,18 @@ jobs:
         env:
           DOTNET_TieredCompilation: "0"
         run: ./dev.ps1 perf
+
+      # A measure with no committed baseline was compared with nothing. It does not fail the run
+      # (a first baseline has to come from a run), but it is never silent.
+      - name: Name the measures nothing was compared with
+        if: always()
+        shell: pwsh
+        run: |
+          $ungated = "artifacts/perf/ci-windows.ungated.json"
+          if (Test-Path $ungated) {
+            $names = (Get-Content $ungated -Raw | ConvertFrom-Json).PSObject.Properties.Name
+            Write-Host "::warning::$($names.Count) performance measures have no ci-windows baseline in tests/perf-baselines.json, so this run gated nothing for them: $($names -join ', '). Copy their values from the perf-measurements artifact to gate them."
+          }
 
       - name: Keep the measurements
         if: always()
@@ -479,7 +504,10 @@ jobs:
               $errors.Add("$($scene.id): repeated capture is missing or unstable")
             }
           }
-          Write-Host "Audited $($required.Count) standard screenshot scenes; dedicated contrast and DPI lanes remain separate acceptance gates."
+          $unproved = @($inventory.scenes).Count - $required.Count
+          $unreviewed = @($inventory.scenes | Where-Object { $_.baseline -eq "unreviewed" }).Count
+          Write-Host "Audited $($required.Count) standard screenshot scenes."
+          Write-Host "::notice::$unproved screenshot scenes need a high-contrast, high-DPI or right-to-left desktop that no CI job runs, so nothing proves them. $unreviewed scenes have no reviewed baseline: they are captured, not compared."
           if ($errors.Count -gt 0) {
             $errors | ForEach-Object { Write-Host "SCREENSHOT EVIDENCE GAP: $_" }
             throw "$($errors.Count) screenshot evidence gap(s); see the retained screenshots artifact."

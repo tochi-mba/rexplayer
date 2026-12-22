@@ -184,6 +184,12 @@ public sealed class FlacDemuxer : IDemuxer
         var high = _stream.Length ?? long.MaxValue;
         foreach (var (pointSample, offset) in _seekPoints)
         {
+            if (offset > high - _firstFrame)
+            {
+                // A point past the end of the file is damage, and added to the first frame's position it could wrap.
+                continue;
+            }
+
             if (pointSample <= sample)
             {
                 low = _firstFrame + offset;

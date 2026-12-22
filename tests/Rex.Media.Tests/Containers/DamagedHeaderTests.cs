@@ -318,9 +318,13 @@ public sealed class DamagedHeaderTests
         var commentPage = OggDemuxerTests.Page(serial, 2, 0, 0, id).Length;
         file[commentPage + 27 + 1 + 12] ^= 0x20;
 
+        using var healthy = Ogg(VorbisFile(serial, [id, comment, setup], sound));
         using var demuxer = Ogg(file);
 
-        Assert.True(Count(demuxer) > 0);
+        // The damaged page held only the comments: no sound is lost with it.
+        var expected = Count(healthy);
+        Assert.True(expected > 0);
+        Assert.Equal(expected, Count(demuxer));
     }
 
     [Fact]

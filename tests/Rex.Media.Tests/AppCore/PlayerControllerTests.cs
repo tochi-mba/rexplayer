@@ -65,7 +65,6 @@ public sealed class PlayerControllerTests
 
     [Fact]
     [Capability("PB-14")]
-    [Capability("VID-26")]
     public void APlaylistPlaysItsItemsOneAfterAnotherSampleForSample()
     {
         using var harness = new ControllerHarness();
@@ -83,6 +82,28 @@ public sealed class PlayerControllerTests
         Assert.Null(harness.Controller.Playlist.Current);
         Assert.False(harness.Controller.IsPlaying);
         Assert.True(harness.PositionChanges > 3);
+    }
+
+    [Fact]
+    [Capability("VID-26")]
+    public void EachItemsTitleIsAnnouncedAsItStartsUnlessTheSettingIsZero()
+    {
+        // The setting is a time on screen; here it decides only whether the title is announced, and nought means never.
+        Assert.Equal(3, new PlayerSettings().TitleSeconds);
+        Assert.Equal((0, 30, 3), (new PlayerSettings { TitleSeconds = -1 }.Normalize().TitleSeconds, new PlayerSettings { TitleSeconds = 99 }.Normalize().TitleSeconds, new PlayerSettings { TitleSeconds = double.NaN }.Normalize().TitleSeconds));
+
+        foreach (var (seconds, announced) in new[] { (3.0, new[] { "a", "b" }), (0.5, ["a", "b"]), (0.0, []) })
+        {
+            using var harness = new ControllerHarness(settings: new PlayerSettings { TitleSeconds = seconds });
+            harness.Files["a.wav"] = Count(0, 800);
+            harness.Files["b.wav"] = Count(1000, 800);
+
+            harness.Controller.Open(["a.wav", "b.wav"]);
+            harness.PumpUntil(controller => EndedOn(controller, "b"));
+
+            Assert.Equal(announced, harness.Messages);
+            Assert.Equal(Expected((0, 800), (1000, 800)), harness.Played());
+        }
     }
 
     [Fact]
@@ -668,6 +689,7 @@ public sealed class PlayerControllerTests
     }
 
     [Fact]
+    [Capability("PB-06")]
     public void SpeedCommandsStepThroughTheSpeedsAndHoldForTheNextItem()
     {
         using var harness = new ControllerHarness(autoPlay: false, settings: new PlayerSettings { TitleSeconds = 0 });

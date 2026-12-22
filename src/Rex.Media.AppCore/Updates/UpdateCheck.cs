@@ -41,6 +41,31 @@ public static class UpdateCheck
     };
 
     /// <summary>
+    /// Whether <paramref name="link"/> is an HTTPS address on github.com under this repository's
+    /// <paramref name="path"/>. The release description is data from the network: the installer,
+    /// its checksum and the page the app opens in the browser are taken from it only when they
+    /// point here, on every platform.
+    /// </summary>
+    public static bool IsPublished(Uri link, string path)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        ArgumentNullException.ThrowIfNull(path);
+        return link.Scheme == Uri.UriSchemeHttps
+            && link.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase)
+            && link.AbsolutePath.StartsWith(path, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The stand-in release feed an environment variable names, accepted only on this computer
+    /// (a loopback address): the update smoke test serves one there. Anything else is ignored, so
+    /// a shipped build cannot be pointed at another server's releases.
+    /// </summary>
+    public static Uri? StandInFeed(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var feed) && feed.IsLoopback
+            && (feed.Scheme == Uri.UriSchemeHttp || feed.Scheme == Uri.UriSchemeHttps)
+            ? feed : null;
+
+    /// <summary>
     /// The offer in the GitHub API's description of the latest release, when it is newer than
     /// <paramref name="current"/> and carries an installer with its checksum; null otherwise, and
     /// for anything that is not such a description. With <paramref name="trustedOrigin"/> (the
@@ -78,9 +103,7 @@ public static class UpdateCheck
                     && (trustedOrigin is not null
                         ? link.Scheme == trustedOrigin.Scheme && link.Host.Equals(trustedOrigin.Host, StringComparison.OrdinalIgnoreCase)
                             && link.Port == trustedOrigin.Port
-                        : link.Scheme == Uri.UriSchemeHttps
-                            && (assetName is null || link.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase)
-                                && link.AbsolutePath.StartsWith("/tochi-mba/rexplayer/releases/download/", StringComparison.OrdinalIgnoreCase))))
+                        : IsPublished(link, "/tochi-mba/rexplayer/releases/download/")))
                 {
                     if (name.GetString() == installerName)
                     {
@@ -92,7 +115,8 @@ public static class UpdateCheck
                 }
             }
 
-            var page = root.TryGetProperty("html_url", out var html) && Uri.TryCreate(html.GetString(), UriKind.Absolute, out var htmlUri)
+            var page = root.TryGetProperty("html_url", out var html) && html.ValueKind == JsonValueKind.String
+                && Uri.TryCreate(html.GetString(), UriKind.Absolute, out var htmlUri) && IsPublished(htmlUri, "/tochi-mba/rexplayer/releases/")
                 ? htmlUri
                 : new Uri("https://github.com/tochi-mba/rexplayer/releases/latest");
             var notes = root.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.String ? ReleaseNotes.Clean(body.GetString()!, latest.ToString()) : "";

@@ -332,7 +332,7 @@ public sealed class Mp4Demuxer : IDemuxer
         {
             return MediaTime.FromSamples(units, (int)Math.Min(timescale, int.MaxValue));
         }
-        catch (OverflowException)
+        catch (MediaFormatException)
         {
             return null;
         }
@@ -491,6 +491,14 @@ public sealed class Mp4Demuxer : IDemuxer
                     throw new MediaFormatException("An MP4 track claims more samples than rexplayer accepts.");
                 }
 
+                // A run that describes each sample ends where its own bytes do. One that leaves every
+                // sample to the defaults costs the file nothing per sample, so it is held to the
+                // samples the file has room for.
+                if ((runFlags & 0xF00) == 0 && count > 0 && (defaultSize == 0 || (_stream.Length is { } total && count > total / defaultSize)))
+                {
+                    throw new MediaFormatException("An MP4 fragment claims more samples than it can hold.");
+                }
+
                 uint? firstFlags = (runFlags & 0x4) != 0 ? Mp4Boxes.U32(run, (cursor += 4) - 4) : null;
                 for (var i = 0u; i < count; i++)
                 {
@@ -532,8 +540,14 @@ public sealed class Mp4Demuxer : IDemuxer
         Span<byte> length = stackalloc byte[2];
         for (var i = 0; i < track.SampleCount; i++)
         {
+            // An offset that damage pushed before the start of the file holds no title.
+            if (track.Offsets[i] < 0 || track.Sizes[i] < 2)
+            {
+                continue;
+            }
+
             _stream.Seek(track.Offsets[i]);
-            if (track.Sizes[i] < 2 || _stream.Read(length) < 2)
+            if (_stream.Read(length) < 2)
             {
                 continue;
             }

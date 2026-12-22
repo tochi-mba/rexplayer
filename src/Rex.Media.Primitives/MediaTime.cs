@@ -32,8 +32,21 @@ public readonly record struct MediaTime : IComparable<MediaTime>
 
     public static MediaTime FromMilliseconds(long milliseconds) => new(checked(milliseconds * 10_000));
 
-    /// <summary>A count of units of <paramref name="timebase"/>, such as a 90 kHz PTS.</summary>
-    public static MediaTime FromTimebase(long value, Rational timebase) => new(Rational.Rescale(value, timebase, Timebase));
+    /// <summary>
+    /// A count of units of <paramref name="timebase"/>, such as a 90 kHz PTS. A count beyond any
+    /// time a tick can hold comes from a damaged file, so it is refused the way damage is.
+    /// </summary>
+    public static MediaTime FromTimebase(long value, Rational timebase)
+    {
+        try
+        {
+            return new(Rational.Rescale(value, timebase, Timebase));
+        }
+        catch (OverflowException)
+        {
+            throw new MediaFormatException("A time in the file is later than rexplayer can count to.");
+        }
+    }
 
     /// <summary>The start of sample <paramref name="samples"/> at <paramref name="sampleRate"/>.</summary>
     public static MediaTime FromSamples(long samples, int sampleRate)

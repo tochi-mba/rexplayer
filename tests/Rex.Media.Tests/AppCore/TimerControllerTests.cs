@@ -75,8 +75,14 @@ public sealed class TimerControllerTests
         using var harness = Harness();
         harness.Controller.Open(["a.wav"]);
         harness.Controller.ToggleAfterCurrent(AfterItem.Pause);
+        Assert.Equal(("Pause after this item", AfterItem.Pause), (harness.Messages[^1], harness.Controller.AfterCurrent));
 
         harness.PumpUntil(c => c.State == SessionState.Ended && c.Playlist.Current is null);
+
+        // The item played whole, and the request was used up by its end: nothing is left to pause a later item.
+        Assert.Equal(Expected((0, 400)), harness.Played());
+        Assert.Equal(AfterItem.Continue, harness.Controller.AfterCurrent);
+        Assert.False(harness.Controller.IsPlaying);
     }
 
     [Theory]

@@ -10,7 +10,8 @@ namespace Rex.Media.Windows.Tests.Perf;
 /// differently, so each compares only with itself. The lane is REXPLAYER_PERF_LANE (CI's is
 /// "ci-windows"), or "local-" and the machine's name. A lane without a baseline only reports: a
 /// developer's machine runs other work too, so it is too noisy to gate on unless its owner commits
-/// a lane for it. Every run writes what it measured to artifacts/perf/&lt;lane&gt;.json (CI keeps it as
+/// a lane for it. A measure that was meant to be gated but had no baseline is also written to
+/// artifacts/perf/&lt;lane&gt;.ungated.json, and CI warns about each one. Every run writes what it measured to artifacts/perf/&lt;lane&gt;.json (CI keeps it as
 /// an artefact); with REXPLAYER_WRITE_PERF=1 the measurements also become the lane's baselines, and
 /// a regression accepted that way is explained in the commit.
 /// </summary>
@@ -26,6 +27,8 @@ internal static class PerfBaselines
     private static string Path => RepoPaths.Combine("tests", "perf-baselines.json");
 
     private static string Measured => RepoPaths.Combine("artifacts", "perf", Lane + ".json");
+
+    private static string Ungated => RepoPaths.Combine("artifacts", "perf", Lane + ".ungated.json");
 
     public static string Lane => Environment.GetEnvironmentVariable("REXPLAYER_PERF_LANE") is { Length: > 0 } lane
         ? lane
@@ -83,7 +86,15 @@ internal static class PerfBaselines
             }
 
             var baselines = File.Exists(Path) ? JsonNode.Parse(File.ReadAllText(Path)) : null;
-            return baselines?["lanes"]?[Lane]?[measure]?.GetValue<double>();
+            var baseline = baselines?["lanes"]?[Lane]?[measure]?.GetValue<double>();
+            if (baseline is null)
+            {
+                // A gated measure with no baseline asserts nothing. Say so where CI can read it,
+                // so a green run is not taken for a comparison that never happened.
+                Write(Ungated, document => document[measure] = Math.Round(value, 1));
+            }
+
+            return baseline;
         }
     }
 

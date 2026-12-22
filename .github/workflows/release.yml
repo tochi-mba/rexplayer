@@ -1,5 +1,6 @@
 # The recovery path. Normal releases come from CI when a new version reaches main; this workflow
-# republishes a version whose CI release step failed, from the commit that set that version.
+# republishes a version whose CI release step failed, from the commit that set that version. It
+# refuses any commit that is not on main or that CI's other jobs have not all passed.
 name: Release (recovery)
 
 on:
@@ -17,7 +18,38 @@ jobs:
     name: Build, test and package
     runs-on: windows-latest
     timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
     steps:
+      # This workflow runs fewer checks than CI, so it publishes only what CI has already passed:
+      # a commit on main with a successful CI run. Anything else is a new change, and goes
+      # through a pull request.
+      - name: Publish only a commit on main that CI has passed
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "Recovery releases publish from main only; this run is on $REF." >&2
+            exit 1
+          fi
+          # Every CI job but the publishing one itself (the step this workflow stands in for) must
+          # have succeeded on this commit, in one run.
+          for run in $(gh run list --repo "$REPO" --workflow ci.yml --commit "$GITHUB_SHA" --event push --json databaseId --jq '.[].databaseId'); do
+            proved=$(gh api "repos/$REPO/actions/runs/$run/jobs?per_page=100" \
+              --jq '[.jobs[] | select(.name != "Publish a new version")] | length > 0 and all(.conclusion == "success")')
+            if [ "$proved" = "true" ]; then
+              echo "CI run $run passed every check on $GITHUB_SHA."
+              exit 0
+            fi
+          done
+          echo "No CI run passed every check on $GITHUB_SHA, so it is not published." >&2
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -36,7 +68,10 @@ jobs:
       - run: ./dev.ps1 build
       - run: ./dev.ps1 test
       - run: ./dev.ps1 gate
-      - run: ./dev.ps1 package -Version "${{ inputs.version }}"
+      - run: ./dev.ps1 package -Version $env:VERSION
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
       - run: ./dev.ps1 smoke
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

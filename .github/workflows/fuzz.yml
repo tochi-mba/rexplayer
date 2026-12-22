@@ -50,10 +50,20 @@ jobs:
       - name: Fuzz each target, seeded from the fixtures and the committed corpus
         shell: pwsh
         run: |
-          $targets = @{
-            'demux' = @('smoke', 'flac', 'mp3', 'mp4', 'mkv', 'video')
-            'aac-config' = @(); 'adts' = @(); 'avc-config' = @(); 'hevc-config' = @()
-            'h264-sps' = @(); 'hevc-sps' = @(); 'annex-b' = @()
+          # Every target in FuzzTargets.All with its seed folders; FuzzRegressionTests fail when
+          # this table and that one differ, so a new target cannot be left out of the nightly run.
+          $targets = [ordered]@{
+            'demux' = @('smoke', 'flac', 'mp3', 'mp4', 'mkv', 'video', 'ogg', 'picture')
+            'picture' = @('picture')
+            'tag-writers' = @('mp3', 'flac')
+            'exif' = @('picture')
+            'aac-config' = @()
+            'adts' = @()
+            'avc-config' = @()
+            'hevc-config' = @()
+            'h264-sps' = @()
+            'hevc-sps' = @()
+            'annex-b' = @()
           }
           $failed = @()
           foreach ($target in $targets.Keys) {

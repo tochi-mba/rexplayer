@@ -570,7 +570,8 @@ internal sealed class OggStream(int serial)
         {
             (_codec, _headerCount) = (CodecId.Vorbis, 3);
             _channels = packet[11];
-            _sampleRate = (int)BinaryPrimitives.ReadUInt32LittleEndian(span[12..]);
+            var rate = BinaryPrimitives.ReadUInt32LittleEndian(span[12..]);
+            _sampleRate = rate is > 0 and <= int.MaxValue ? (int)rate : throw new MediaFormatException("The Vorbis stream declares an impossible sample rate.");
         }
         else if (span.StartsWith("OpusHead"u8))
         {

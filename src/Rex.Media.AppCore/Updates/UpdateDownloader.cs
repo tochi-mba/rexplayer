@@ -228,13 +228,17 @@ public sealed class UpdateDownloader(HttpClient http, string folder)
         return (pending.Size == 0 || file.Length == pending.Size) && UpdateCheck.Verify(file, checksum, pending.InstallerName);
     }
 
+    private const int ChecksumCharacters = 4096;
+
     private string Text(Uri link, CancellationToken cancellation)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, link);
         using var response = http.Send(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
         response.EnsureSuccessStatusCode();
+        // A checksum file is one short line; whatever else a server sends is not read.
         using var reader = new StreamReader(response.Content.ReadAsStream(cancellation));
-        return reader.ReadToEnd();
+        var text = new char[ChecksumCharacters];
+        return new string(text, 0, reader.ReadBlock(text));
     }
 
     /// <summary>Appends the rest of the installer to <paramref name="file"/>; a report when that fails, else null.</summary>

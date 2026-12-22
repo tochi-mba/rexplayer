@@ -403,8 +403,13 @@ public sealed class MemoryControllerTests
         harness.Controller.Memory.Updating = new UpdateSession(
             new QueueSnapshot([new QueuedItem("a.wav", null, null, TimeSpan.Zero, null)], 0, TimeSpan.Zero),
             false, false, null!, false, null!, null, null, null, false, 1, DateTimeOffset.UtcNow);
-        harness.Controller.Changed += (_, _) => Assert.Null(harness.Controller.Memory.Updating);
+        var markersSeenByEvents = new List<UpdateSession?>();
+        harness.Controller.Changed += (_, _) => markersSeenByEvents.Add(harness.Controller.Memory.Updating);
         var saved = harness.Controller.RestoreAfterUpdate();
+
+        // Restoring the queue raises an event: it must have run, and found the marker already gone.
+        Assert.NotEmpty(markersSeenByEvents);
+        Assert.All(markersSeenByEvents, Assert.Null);
         Assert.NotNull(saved);
         Assert.Equal("Home", saved.LibrarySource);
         Assert.Equal("", saved.Search);

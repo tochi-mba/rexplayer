@@ -42,7 +42,6 @@ public sealed class VideoPlaybackTests
         Assert.True(SpinWait.SpinUntil(condition, TimeSpan.FromSeconds(10)), "The condition was not met in time.");
 
     [Fact]
-    [Capability("VID-25")]
     public async Task IntoACaptureEveryPictureIsShownInOrder()
     {
         var presenter = new RecordingVideoPresenter();
@@ -161,6 +160,7 @@ public sealed class VideoPlaybackTests
 
     [Fact]
     [Capability("VID-02")]
+    [Capability("VID-25")]
     public async Task InRealTimeEachPictureWaitsForTheClockAndLatePicturesAreDropped()
     {
         var presenter = new RecordingVideoPresenter();
@@ -177,8 +177,10 @@ public sealed class VideoPlaybackTests
         sink.PlayedSamples = 8000;
         WaitUntil(() => harness.Session.GetStatsAsync().Result.VideoFramesDropped == 3);
 
+        // The clock jumped past the last three pictures: each is counted as dropped and none is shown late.
         Assert.Equal([0, 1], presenter.Shown.Select(s => (int)s.First));
-        Assert.Equal(2, (await harness.Session.GetStatsAsync()).VideoFramesPresented);
+        var stats = await harness.Session.GetStatsAsync();
+        Assert.Equal((5L, 2L, 3L), (stats.VideoFramesDecoded, stats.VideoFramesPresented, stats.VideoFramesDropped));
     }
 
     [Fact]

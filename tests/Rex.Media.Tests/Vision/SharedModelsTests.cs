@@ -13,6 +13,10 @@ public sealed class SharedModelsTests
     private sealed class SlowModel : IPromptSegmenter, IInpainter
     {
         private int _running;
+        private int _calls;
+
+        /// <summary>How many calls reached the model.</summary>
+        public int Calls => Volatile.Read(ref _calls);
 
         public ManualResetEventSlim Started { get; } = new();
 
@@ -41,6 +45,7 @@ public sealed class SharedModelsTests
         private void Run()
         {
             Assert.False(Disposed);
+            Interlocked.Increment(ref _calls);
             MostAtOnce = Math.Max(MostAtOnce, Interlocked.Increment(ref _running));
             Started.Set();
             // CI can delay the test continuation while running thousands of tests in parallel.
@@ -83,8 +88,15 @@ public sealed class SharedModelsTests
         {
         }
 
-        var refused = calls.Count(call => call.Exception?.InnerException is ObjectDisposedException);
-        Assert.True(refused <= 2);
+        // Which of the waiting calls beat the disposal is the scheduler's choice, so the count of
+        // refusals is not fixed. What is: the call that was running finished, every other either
+        // ran before the model was disposed or was refused, and none failed any other way.
+        var refused = calls.Count(call => call.IsFaulted && call.Exception!.InnerExceptions is [ObjectDisposedException]);
+        var finished = calls.Count(call => call.IsCompletedSuccessfully);
+        Assert.Equal(3, refused + finished);
+        Assert.InRange(finished, 1, 3);
+        Assert.Equal(finished, model.Calls);
+        Assert.Equal(1, model.MostAtOnce);
         Assert.Throws<ObjectDisposedException>(() => shared.Segment(Picture, new PictureKey(1, 1), SegmentPrompt.At(1, 1)));
         shared.Dispose();
     }

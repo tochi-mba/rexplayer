@@ -288,8 +288,8 @@
       "priority": "must",
       "oracles": "CLI EVT",
       "status": {
-        "windows": "verified",
-        "macos": "verified"
+        "windows": "planned",
+        "macos": "planned"
       }
     },
     {
@@ -360,8 +360,8 @@
     {
       "id": "FMT-C01",
       "area": "Formats: Containers / demuxers",
-      "name": "WAV / RF64 / BW64 / Wave64",
-      "details": "WAVE_FORMAT_EXTENSIBLE, channel masks, `LIST/INFO`, `bext`, cue chunks",
+      "name": "WAV / RIFX / RF64 / BW64",
+      "details": "WAVE_FORMAT_EXTENSIBLE, channel masks, `LIST/INFO` tags before or after the sound, the 64-bit `ds64` data size",
       "milestone": "M1",
       "priority": "must",
       "oracles": "",
@@ -1752,7 +1752,7 @@
       "id": "AU-12",
       "area": "Audio",
       "name": "Channel layouts & downmix",
-      "details": "Mono→7.1 input; standard-coefficient 5.1/7.1→stereo downmix, LFE policy, centre/surround levels; honours the Windows speaker configuration; upmix off by default",
+      "details": "Mono to 7.1 and height speakers in; a fixed matrix folds 5.1/7.1 to stereo with the centre and surrounds at −3 dB and the LFE left out, scaled so full scale cannot clip; the output takes the layout the device reports; nothing is upmixed beyond mono to both fronts",
       "milestone": "M5",
       "priority": "must",
       "oracles": "PCM (per-channel markers)",
@@ -1926,7 +1926,7 @@
       "priority": "must",
       "oracles": "EVT PERF HW",
       "status": {
-        "windows": "verified",
+        "windows": "built",
         "macos": "verified"
       }
     },
@@ -2233,7 +2233,7 @@
       "id": "VID-25",
       "area": "Video & rendering",
       "name": "Late-frame policy",
-      "details": "Drop late frames (default on), skip-to-keyframe when far behind, stats",
+      "details": "A picture that is late against the clock is dropped, never shown late; the dropped count is in the playback statistics",
       "milestone": "M3",
       "priority": "must",
       "oracles": "FRM PERF",
@@ -2246,7 +2246,7 @@
       "id": "VID-26",
       "area": "Video & rendering",
       "name": "Title on start",
-      "details": "OSD shows the title for 3 s (configurable, can be disabled), position setting",
+      "details": "An item's title is announced on screen as it starts; the setting (0–30 s, default 3) turns it off at 0, and on macOS is also how long the title stays (Windows shows it for its usual message time)",
       "milestone": "M4",
       "priority": "should",
       "oracles": "PIX EVT",
@@ -3662,8 +3662,8 @@
     {
       "id": "TOOL-11",
       "area": "Tools, interfaces, extensions & CLI",
-      "name": "System probe",
-      "details": "`rexplay probe --system`: MF decoders/encoders present, hardware decode caps per codec/resolution, audio endpoints, displays/HDR state",
+      "name": "System report",
+      "details": "`rexplay probe --system` prints, as text or one JSON document, what the host found: the operating system, who decodes each codec (rexplayer, the system in software, the graphics card), the graphics adapter and the default audio output's mix format. The gathering runs in each command line's host and has no test of its own",
       "milestone": "M3",
       "priority": "must",
       "oracles": "CLI",
@@ -3873,12 +3873,12 @@
       "id": "WIN-14",
       "area": "Platform integration",
       "name": "Crash recovery",
-      "details": "Global handlers (house), \"rexplayer closed unexpectedly - resume where you were?\" on next start, opt-in local minidumps, nothing uploaded",
+      "details": "Unhandled failures are logged; a marker of what was playing and where outlives an unclean end and is removed by a clean close; the next start offers to resume from it; opt-in local crash dumps on macOS only; nothing uploaded",
       "milestone": "M4",
       "priority": "must",
       "oracles": "EVT STORE",
       "status": {
-        "windows": "verified",
+        "windows": "built",
         "macos": "verified"
       }
     },

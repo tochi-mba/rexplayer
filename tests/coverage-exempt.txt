@@ -1,10 +1,8 @@
 # Portable source files with nothing to cover, one per line, each followed by the reason.
 IAudioSink.cs Interface only: no executable code.
-IByteSource.cs Interface only: no executable code.
 IDemuxer.cs Interfaces only: no executable code.
 IFileAllocation.cs Interface only: no executable code.
 IPowerSource.cs Interface only: no executable code.
-IVideoPresenter.cs Interface only: no executable code.
 IVisionModels.cs Interfaces only: no executable code.
 RemovalMode.cs Enum only: no executable code.
 VisualizerChoice.cs Enum declarations only: neither enum contains executable code, so it has no coverage sequence points.

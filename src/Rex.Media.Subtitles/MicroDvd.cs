@@ -23,8 +23,8 @@ internal static partial class MicroDvd
             }
 
             first = false;
-            var end = match.Groups[2].Value.Length > 0 ? long.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture) : start + (long)(rate * 3);
-            if (SubtitleFile.Cue(TimeSpan.FromSeconds(start / rate), TimeSpan.FromSeconds(end / rate), Style(body)) is { } cue)
+            var end = match.Groups[2].Value.Length > 0 ? long.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture) : start + (rate * 3);
+            if (SubtitleFile.Seconds(start / rate) is { } from && SubtitleFile.Seconds(end / rate) is { } to && SubtitleFile.Cue(from, to, Style(body)) is { } cue)
             {
                 yield return cue;
             }
@@ -46,7 +46,8 @@ internal static partial class MicroDvd
         return prefix + Code().Replace(body, "").Replace('|', '\n');
     }
 
-    [GeneratedRegex(@"^\{(\d+)\}\{(\d*)\}(.*)$", RegexOptions.Multiline)]
+    // Up to 18 digits always fit a long; a longer number is no frame, so its line is not a cue.
+    [GeneratedRegex(@"^\{(\d{1,18})\}\{(\d{0,18})\}(.*)$", RegexOptions.Multiline)]
     private static partial Regex Line();
 
     [GeneratedRegex(@"\{[yY]:([a-zA-Z,]+)\}")]

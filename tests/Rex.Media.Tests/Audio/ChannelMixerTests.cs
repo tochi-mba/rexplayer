@@ -21,6 +21,7 @@ public sealed class ChannelMixerTests
     }
 
     [Fact]
+    [Capability("AU-12")]
     public void FiveOneFoldsToStereoWithoutTheLfeAndWithoutClipping()
     {
         var matrix = Matrix(ChannelLayout.Surround51, ChannelLayout.Stereo);
@@ -105,6 +106,7 @@ public sealed class ChannelMixerTests
     }
 
     [Fact]
+    [Capability("AU-12")]
     public void LfeAndUnplaceableSpeakersAreDropped()
     {
         Assert.Empty(ChannelMixer.Route(ChannelLayout.LowFrequency, ChannelLayout.Stereo, 1f));

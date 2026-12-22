@@ -119,6 +119,12 @@ public sealed class SpeechModelsTests : IDisposable
         Assert.Contains("was not the one expected", error.Message, StringComparison.Ordinal);
         Assert.False(File.Exists(store.PathOf(wrong) + SpeechModelStore.PartialSuffix));
 
+        // A server that sends more than the pinned size is cut off, not written to disk in full.
+        var endless = new SpeechModelStore(Path.Combine(_directory, "endless"), () => new Server(new byte[1_000_000]));
+        var tooLong = await Assert.ThrowsAsync<InvalidDataException>(() => endless.DownloadAsync(Model(bytes), null, TestContext.Current.CancellationToken));
+        Assert.DoesNotContain("size 1000000", tooLong.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(endless.PathOf(Model(bytes)) + SpeechModelStore.PartialSuffix));
+
         var refused = new SpeechModelStore(Path.Combine(_directory, "refused"), () => new Server(bytes, HttpStatusCode.NotFound));
         var http = await Assert.ThrowsAsync<HttpRequestException>(() => refused.DownloadAsync(Model(bytes), null, TestContext.Current.CancellationToken));
         Assert.Contains("404", http.Message, StringComparison.Ordinal);

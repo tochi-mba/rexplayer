@@ -736,15 +736,13 @@ public sealed class VisualStageTests
 
     /// <summary>
     /// Writes a few frames of every scene as PNG files when REXPLAYER_VISUAL_DUMP names a folder,
-    /// for a person to look at; does nothing otherwise.
+    /// for a person to look at; skipped otherwise, since it would then have nothing to say.
     /// </summary>
     [Fact]
     public void FramesCanBeWrittenOutForAPersonToLookAt()
     {
-        if (Environment.GetEnvironmentVariable("REXPLAYER_VISUAL_DUMP") is not { Length: > 0 } folder)
-        {
-            return;
-        }
+        var folder = Environment.GetEnvironmentVariable("REXPLAYER_VISUAL_DUMP");
+        Assert.SkipWhen(string.IsNullOrEmpty(folder), "REXPLAYER_VISUAL_DUMP names no folder to write the frames into.");
 
         Directory.CreateDirectory(folder);
         foreach (var choice in Scenes.Select(row => row.Data))

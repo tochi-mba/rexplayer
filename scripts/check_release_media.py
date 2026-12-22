@@ -80,6 +80,9 @@ def main() -> int:
         for error in errors:
             print(error, file=sys.stderr)
         return 1
+    if not (ROOT / "site" / "assets" / "release-media.json").exists():
+        print("no release media to check")
+        return 0
     print("release media provenance check passed (human review still required)")
     return 0
 

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using Rex.Media.Containers.Riff;
 using Rex.Media.Primitives;
+using Rex.Media.TestKit;
 
 namespace Rex.Media.Tests.Containers;
 
@@ -64,6 +65,7 @@ public sealed class WaveFormatTests
     }
 
     [Fact]
+    [Capability("FMT-C01")]
     public void AnExtensibleBlockResolvesToItsSubformatAndMask()
     {
         var extra = new byte[22];

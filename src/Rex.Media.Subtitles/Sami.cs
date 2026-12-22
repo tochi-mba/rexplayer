@@ -27,7 +27,8 @@ internal static partial class Sami
 
     private static readonly string NoBreakSpace = ((char)0xA0).ToString();
 
-    [GeneratedRegex("<SYNC[^>]*Start\\s*=\\s*\"?(\\d+)\"?[^>]*>(.*?)(?=<SYNC|</BODY|$)", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    // Twelve digits of milliseconds are some thirty years; a longer number is no time, so its SYNC is not one.
+    [GeneratedRegex("<SYNC[^>]*Start\\s*=\\s*\"?(\\d{1,12})(?!\\d)\"?[^>]*>(.*?)(?=<SYNC|</BODY|$)", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex Sync();
 
     [GeneratedRegex("<P[^>]*>(.*?)(?=<P[\\s>]|$)", RegexOptions.IgnoreCase | RegexOptions.Singleline)]

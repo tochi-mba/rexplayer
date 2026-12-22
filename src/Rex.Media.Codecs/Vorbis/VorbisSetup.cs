@@ -202,7 +202,7 @@ internal sealed class VorbisSetup
         bits.Read(32);
         ShortBlock = 1 << bits.ReadInt(4);
         LongBlock = 1 << bits.ReadInt(4);
-        if (Channels == 0 || SampleRate == 0 || ShortBlock < 64 || LongBlock > 8192 || ShortBlock > LongBlock || !bits.ReadFlag())
+        if (Channels == 0 || SampleRate <= 0 || ShortBlock < 64 || LongBlock > 8192 || ShortBlock > LongBlock || !bits.ReadFlag())
         {
             throw new MediaFormatException("The Vorbis identification header is not valid.");
         }
@@ -213,9 +213,11 @@ internal sealed class VorbisSetup
         var bits = new VorbisBits(packet);
         ExpectHeader(bits, 5);
         Codebooks = new VorbisCodebook[bits.ReadInt(8) + 1];
+        var entriesAllowed = VorbisCodebook.MaxEntries;
         for (var i = 0; i < Codebooks.Length; i++)
         {
-            Codebooks[i] = new VorbisCodebook(bits);
+            Codebooks[i] = new VorbisCodebook(bits, entriesAllowed);
+            entriesAllowed -= Codebooks[i].Entries;
         }
 
         // Time domain transforms: placeholders, all zero in Vorbis I.

@@ -219,7 +219,7 @@ internal sealed class MatroskaTrack
                     SampleRate = Ebml.Float(body);
                     break;
                 case MatroskaId.Channels:
-                    Channels = (int)Math.Min(Ebml.UInt(body), 64);
+                    Channels = (int)Math.Min(Ebml.UInt(body), AudioFormat.MaxChannels);
                     break;
                 case MatroskaId.BitDepth:
                     BitDepth = (int)Math.Min(Ebml.UInt(body), 64);
@@ -462,6 +462,8 @@ internal sealed class MatroskaTrack
 /// <summary>The segment-level metadata: cue points, chapters, tags and attached cover art.</summary>
 internal static class MatroskaMetadata
 {
+    /// <summary>How deep chapters may nest; deeper ones are damage, and following them would exhaust the stack.</summary>
+    private const int MaxChapterDepth = 16;
     /// <summary>
     /// Cue points as (time in timestamp units, track, cluster position relative to the segment
     /// data, block position relative to the cluster's data or 0 when not given).
@@ -525,18 +527,18 @@ internal static class MatroskaMetadata
         var result = new List<Chapter>();
         if (chosen is { } found)
         {
-            ReadAtoms(chapters[found.Start..found.End], result);
+            ReadAtoms(chapters[found.Start..found.End], result, 1);
         }
 
         result.Sort((a, b) => a.Start.CompareTo(b.Start));
         return result;
     }
 
-    private static void ReadAtoms(ReadOnlySpan<byte> parent, List<Chapter> result)
+    private static void ReadAtoms(ReadOnlySpan<byte> parent, List<Chapter> result, int depth)
     {
         foreach (var atom in Ebml.Children(parent))
         {
-            if (atom.Id != MatroskaId.ChapterAtom)
+            if (atom.Id != MatroskaId.ChapterAtom || depth > MaxChapterDepth)
             {
                 continue;
             }
@@ -565,7 +567,7 @@ internal static class MatroskaMetadata
             if (!hidden)
             {
                 result.Add(new Chapter(new MediaTime(start / 100), title ?? string.Empty));
-                ReadAtoms(body, result);
+                ReadAtoms(body, result, depth + 1);
             }
         }
     }

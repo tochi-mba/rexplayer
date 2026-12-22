@@ -206,23 +206,71 @@ public sealed partial class CapabilityMatrixTests
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
     }
 
+    /// <summary>
+    /// The must rows that break the locked policy: further along on one platform than the other,
+    /// with a platform that is neither proved nor exempt. Empty under any other policy.
+    /// </summary>
+    private static List<string> RowsBehindUnderTheLockedPolicy(Matrix matrix) =>
+        matrix.Policy != "locked"
+            ? []
+            : matrix.Rows
+                .Where(row => row.IsMust)
+                .Where(row => matrix.Platforms.Any(platform => !Done.Contains(row.On(platform), StringComparer.Ordinal))
+                    && row.Status.Values.Distinct(StringComparer.Ordinal).Count() > 1)
+                .Select(row => $"{row.Id}: " + string.Join(", ", matrix.Platforms.Select(platform => $"{platform} {row.On(platform)}")))
+                .ToList();
+
+    private static Row RowWith(string id, string priority, string windows, string macos) =>
+        new(id, "Area", "Name", "Details", "M1", priority, "", new Dictionary<string, string>(StringComparer.Ordinal) { ["windows"] = windows, ["macos"] = macos }, null, null);
+
     [Fact]
     public void TheParityPolicyHolds()
     {
         var matrix = Load();
-        if (matrix.Policy != "locked")
-        {
-            return;
-        }
 
-        var behind = matrix.Rows
-            .Where(row => row.IsMust)
-            .Where(row => matrix.Platforms.Any(platform => !Done.Contains(row.On(platform), StringComparer.Ordinal))
-                && row.Status.Values.Distinct(StringComparer.Ordinal).Count() > 1)
-            .Select(row => $"{row.Id}: " + string.Join(", ", matrix.Platforms.Select(platform => $"{platform} {row.On(platform)}")))
-            .ToList();
+        // The rule binds only once parity is locked; a pass here before then would say nothing.
+        Assert.SkipUnless(matrix.Policy == "locked", $"The parity policy is \"{matrix.Policy}\": the locked rule is proved on made-up matrices by the tests beside this one until it applies to the real file.");
+
+        var behind = RowsBehindUnderTheLockedPolicy(matrix);
 
         Assert.True(behind.Count == 0, "Parity is locked, yet these must rows are further along on one platform: " + string.Join("; ", behind));
+    }
+
+    [Fact]
+    public void ALockedMatrixReportsEveryMustRowThatLagsOnOnePlatform()
+    {
+        var matrix = new Matrix("locked", ["windows", "macos"],
+        [
+            RowWith("A-01", "must", "verified", "built"),
+            RowWith("A-02", "must/should", "planned", "verified-hardware"),
+            RowWith("A-03", "should", "verified", "planned"),
+            RowWith("A-04", "must", "verified", "verified"),
+        ]);
+
+        Assert.Equal(["A-01: windows verified, macos built", "A-02: windows planned, macos verified-hardware"], RowsBehindUnderTheLockedPolicy(matrix));
+    }
+
+    [Fact]
+    public void ALockedMatrixAcceptsMustRowsThatAreDoneExemptOrEquallyFarAlong()
+    {
+        var matrix = new Matrix("locked", ["windows", "macos"],
+        [
+            RowWith("A-01", "must", "verified", "verified"),
+            RowWith("A-02", "must", "verified", "not-applicable"),
+            RowWith("A-03", "must", "verified-hardware", "verified"),
+            RowWith("A-04", "must", "planned", "planned"),
+            RowWith("A-05", "could", "verified", "gap"),
+        ]);
+
+        Assert.Empty(RowsBehindUnderTheLockedPolicy(matrix));
+    }
+
+    [Fact]
+    public void APreviewMatrixMayLagOnOnePlatform()
+    {
+        var matrix = new Matrix("preview", ["windows", "macos"], [RowWith("A-01", "must", "verified", "planned")]);
+
+        Assert.Empty(RowsBehindUnderTheLockedPolicy(matrix));
     }
 
     [Fact]

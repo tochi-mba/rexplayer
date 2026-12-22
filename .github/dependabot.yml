@@ -6,11 +6,16 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 3
+    # Product packages ship inside the installer, so a person reviews and merges their updates:
+    # dependabot-merge.yml never merges the product group. Keep these patterns the Product group of
+    # Directory.Packages.props; RepositoryTests fail when a product package would fall through to
+    # the test group.
     groups:
       product:
-        patterns: ["Microsoft.WindowsAppSDK", "Microsoft.Windows.CsWin32"]
+        patterns: ["Microsoft.WindowsAppSDK*", "Microsoft.Windows.CsWin32", "Whisper.net*"]
       test:
         patterns: ["*"]
+        exclude-patterns: ["Microsoft.WindowsAppSDK*", "Microsoft.Windows.CsWin32", "Whisper.net*"]
 
   - package-ecosystem: github-actions
     directory: "/"
@@ -18,8 +23,6 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 3
-    commit-message:
-      prefix: CI
 
   - package-ecosystem: npm
     directory: "/"

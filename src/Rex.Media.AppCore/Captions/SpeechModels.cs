@@ -18,7 +18,7 @@ public sealed record SpeechModel(string Id, string Name, string FileName, Uri Ur
 /// </summary>
 public static class SpeechModels
 {
-    private const string Repository = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
+    private const string Repository = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/";
 
     public static SpeechModel TinyEnglish { get; } = new(
         "tiny.en",
@@ -174,6 +174,13 @@ public sealed class SpeechModelStore
                 await file.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
                 have += read;
                 progress?.Report(Math.Min(0.999, (double)have / model.Bytes));
+
+                // The size is pinned: a server that keeps sending is not sending this model, and
+                // must not be allowed to fill the disk before the hash says so.
+                if (have > model.Bytes)
+                {
+                    break;
+                }
             }
         }
 

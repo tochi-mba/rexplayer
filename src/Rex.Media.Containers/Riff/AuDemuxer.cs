@@ -20,6 +20,9 @@ public sealed class AuDemuxerFactory : IDemuxerFactory
 public sealed class AuDemuxer : IDemuxer
 {
     private const int TrackId = 0;
+
+    /// <summary>The longest annotation read; the format gives it no limit, and a header can claim four gigabytes.</summary>
+    private const int MaxAnnotationBytes = 1 << 20;
     private readonly BlockPacketizer _packets;
 
     public AuDemuxer(IByteSource source, CancellationToken cancellationToken)
@@ -36,7 +39,7 @@ public sealed class AuDemuxer : IDemuxer
         var encoding = stream.ReadUInt32BigEndian();
         var sampleRate = stream.ReadUInt32BigEndian();
         var channels = stream.ReadUInt32BigEndian();
-        if (dataOffset < 24 || sampleRate is 0 or > 768_000 || channels is 0 or > AudioFormat.MaxChannels)
+        if (dataOffset < 24 || dataOffset - 24 > Math.Min(MaxAnnotationBytes, stream.Length ?? long.MaxValue) || sampleRate is 0 or > 768_000 || channels is 0 or > AudioFormat.MaxChannels)
         {
             throw new MediaFormatException("The AU header declares an impossible audio format.");
         }
