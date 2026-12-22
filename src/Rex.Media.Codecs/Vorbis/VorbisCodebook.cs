@@ -10,6 +10,9 @@ namespace Rex.Media.Codecs.Vorbis;
 /// </summary>
 internal sealed class VorbisCodebook
 {
+    // Far more than real setups hold in all their codebooks together (some ten thousand): more is damage.
+    internal const int MaxEntries = 1 << 18;
+
     private const int TableBits = 10;
 
     // Section 3.2.1: a codeword is at most 32 bits long.
@@ -30,7 +33,8 @@ internal sealed class VorbisCodebook
     private readonly int _singleEntry = -1;
     private float[] _vectors = [];
 
-    public VorbisCodebook(VorbisBits bits)
+    /// <summary>Reads a codebook that may have up to <paramref name="entriesAllowed"/> entries: what the setup's other codebooks have left of <see cref="MaxEntries"/>.</summary>
+    public VorbisCodebook(VorbisBits bits, int entriesAllowed = MaxEntries)
     {
         if (bits.Read(24) != 0x564342)
         {
@@ -38,7 +42,19 @@ internal sealed class VorbisCodebook
         }
 
         Dimensions = bits.ReadInt(16);
+        if (Dimensions == 0)
+        {
+            // Every use divides by the dimensions or steps by them: none would never end.
+            throw new MediaFormatException("A Vorbis codebook has no dimensions.");
+        }
+
         Entries = bits.ReadInt(24);
+        if (Entries > entriesAllowed)
+        {
+            // Ordered lengths state millions of entries in a few bits, so the header's size is no limit.
+            throw new MediaFormatException("A Vorbis setup has more entries in its codebooks than any real stream.");
+        }
+
         var lengths = new int[Entries];
         if (bits.ReadFlag())
         {

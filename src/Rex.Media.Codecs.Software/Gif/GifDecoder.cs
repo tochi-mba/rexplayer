@@ -113,6 +113,12 @@ public sealed class GifDecoder : IVideoDecoder
             throw new MediaFormatException("A GIF picture is cut short.");
         }
 
+        // A picture may hang over the screen's edge, but one with more pixels than the screen is damage, and its size is memory.
+        if ((long)width * height > _screen.Length)
+        {
+            throw new MediaFormatException($"A GIF picture of {width}x{height} pixels is larger than its screen.");
+        }
+
         var colors = tableLength > 0 ? Colors(descriptor[10..], flags) : _globalColors;
         if (disposal == 3)
         {

@@ -27,6 +27,9 @@ public static class Id3v2
 {
     public const int HeaderSize = 10;
 
+    // All that a tag's compressed frames may unpack to together: several large cover pictures.
+    private const int MaxInflated = 32 << 20;
+
     /// <summary>The whole tag's length (header, body and footer), or 0 if no tag starts here.</summary>
     public static long TagLength(ReadOnlySpan<byte> header)
     {
@@ -79,7 +82,8 @@ public static class Id3v2
         }
 
         var result = new Id3v2Tag { Version = version };
-        ReadFrames(body, offset, version, result.Metadata, result.Pictures, result.Chapters);
+        var inflateRoom = MaxInflated;
+        ReadFrames(body, offset, version, result.Metadata, result.Pictures, result.Chapters, ref inflateRoom);
         return result;
     }
 
@@ -116,7 +120,8 @@ public static class Id3v2
         return (int)Math.Min(size, body.Length);
     }
 
-    private static void ReadFrames(ReadOnlySpan<byte> body, int offset, int version, Dictionary<string, string> metadata, List<PictureBlock> pictures, List<Chapter> chapters)
+    /// <summary>Reads frames; <paramref name="chapters"/> is null inside a chapter, whose sub-frames name it and hold no chapters of their own.</summary>
+    private static void ReadFrames(ReadOnlySpan<byte> body, int offset, int version, Dictionary<string, string> metadata, List<PictureBlock> pictures, List<Chapter>? chapters, ref int inflateRoom)
     {
         var idLength = version == 2 ? 3 : 4;
         var headerLength = version == 2 ? 6 : 10;
@@ -136,17 +141,17 @@ public static class Id3v2
                 return;
             }
 
-            var content = DecodeFrameBody(body.Slice(offset, size), version, formatFlags);
+            var content = DecodeFrameBody(body.Slice(offset, size), version, formatFlags, ref inflateRoom);
             offset += size;
             if (content is not null)
             {
-                ReadFrame(id, content, version, metadata, pictures, chapters);
+                ReadFrame(id, content, version, metadata, pictures, chapters, ref inflateRoom);
             }
         }
     }
 
     /// <summary>Undoes the per-frame encodings (2.3/2.4 compression and grouping, 2.4 unsynchronisation), or null for an encrypted frame.</summary>
-    private static byte[]? DecodeFrameBody(ReadOnlySpan<byte> raw, int version, byte flags)
+    private static byte[]? DecodeFrameBody(ReadOnlySpan<byte> raw, int version, byte flags, ref int inflateRoom)
     {
         bool compressed, encrypted, grouped, unsynchronised, lengthIndicator;
         if (version == 3)
@@ -181,7 +186,20 @@ public static class Id3v2
         {
             using var input = new ZLibStream(new MemoryStream(data), CompressionMode.Decompress);
             using var output = new MemoryStream();
-            input.CopyTo(output);
+            var buffer = new byte[81920];
+            int read;
+            while ((read = input.Read(buffer)) > 0)
+            {
+                // A few kilobytes can unpack to gigabytes: past the tag's allowance the frame is damage.
+                inflateRoom -= read;
+                if (inflateRoom < 0)
+                {
+                    return null;
+                }
+
+                output.Write(buffer, 0, read);
+            }
+
             return output.ToArray();
         }
         catch (InvalidDataException)
@@ -190,7 +208,7 @@ public static class Id3v2
         }
     }
 
-    private static void ReadFrame(string id, byte[] content, int version, Dictionary<string, string> metadata, List<PictureBlock> pictures, List<Chapter> chapters)
+    private static void ReadFrame(string id, byte[] content, int version, Dictionary<string, string> metadata, List<PictureBlock> pictures, List<Chapter>? chapters, ref int inflateRoom)
     {
         if (content.Length == 0)
         {
@@ -230,8 +248,9 @@ public static class Id3v2
                 }
 
                 return;
-            case "CHAP":
-                if (ReadChapter(content, version) is { } chapter)
+            case "CHAP" when chapters is not null:
+                // Only at the top: a chapter inside a chapter means nothing, and following them nests without end.
+                if (ReadChapter(content, version, ref inflateRoom) is { } chapter)
                 {
                     chapters.Add(chapter);
                 }
@@ -321,7 +340,7 @@ public static class Id3v2
         return new PictureBlock(type, mime, content[(offset + descriptionEnd)..]);
     }
 
-    private static Chapter? ReadChapter(byte[] content, int version)
+    private static Chapter? ReadChapter(byte[] content, int version, ref int inflateRoom)
     {
         var idEnd = Array.IndexOf(content, (byte)0);
         if (idEnd < 0 || idEnd + 17 > content.Length)
@@ -332,7 +351,7 @@ public static class Id3v2
         var start = BinaryPrimitives.ReadUInt32BigEndian(content.AsSpan(idEnd + 1));
         var title = Encoding.ASCII.GetString(content, 0, idEnd);
         var sub = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        ReadFrames(content.AsSpan(idEnd + 17), 0, version, sub, [], []);
+        ReadFrames(content.AsSpan(idEnd + 17), 0, version, sub, [], null, ref inflateRoom);
         if (sub.TryGetValue(MetadataKeys.Title, out var named))
         {
             title = named;

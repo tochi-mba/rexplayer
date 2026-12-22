@@ -26,6 +26,9 @@ public sealed record SubtitleDocument(SubtitleFormat Format, IReadOnlyList<Subti
 /// </summary>
 public static partial class SubtitleFile
 {
+    // Some thirty years.
+    private const double MaxSeconds = 1e9;
+
     /// <summary>
     /// The cues in <paramref name="text"/>. <paramref name="frameRate"/> is for MicroDVD files, whose
     /// times are frame numbers; one that states its own rate in its first cue overrides it.
@@ -102,8 +105,11 @@ public static partial class SubtitleFile
 
         var minutes = int.Parse(parts[^2], CultureInfo.InvariantCulture);
         var hours = parts.Length == 3 ? int.Parse(parts[0], CultureInfo.InvariantCulture) : 0;
-        return TimeSpan.FromSeconds((hours * 3600.0) + (minutes * 60.0) + seconds);
+        return Seconds((hours * 3600.0) + (minutes * 60.0) + seconds);
     }
+
+    /// <summary>A time of <paramref name="seconds"/>, or null when it is further than any film runs (and than time is counted): a damaged number.</summary>
+    internal static TimeSpan? Seconds(double seconds) => Math.Abs(seconds) <= MaxSeconds ? TimeSpan.FromSeconds(seconds) : null;
 
     /// <summary>A cue from styled text, or null when the text is empty.</summary>
     internal static SubtitleCue? Cue(TimeSpan start, TimeSpan end, string text, SubtitlePlacement placement = SubtitlePlacement.Bottom)

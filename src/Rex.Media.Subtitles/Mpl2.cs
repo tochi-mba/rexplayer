@@ -23,6 +23,7 @@ internal static partial class Mpl2
         }
     }
 
-    [GeneratedRegex(@"^\[(\d+)\]\[(\d*)\](.*)$", RegexOptions.Multiline)]
+    // Ten digits of tenths of a second are some thirty years; a longer number is no time, so its line is not a cue.
+    [GeneratedRegex(@"^\[(\d{1,10})\]\[(\d{0,10})\](.*)$", RegexOptions.Multiline)]
     private static partial Regex Line();
 }
