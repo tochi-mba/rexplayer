@@ -225,7 +225,7 @@ public sealed class UpdateAndResumeTests : IDisposable
         Assert.Null(UpdateCheck.Offer("[]", "0.3.1"));
         Assert.Null(UpdateCheck.Offer("""{ "tag_name": 4 }""", "0.3.1"));
         Assert.Null(UpdateCheck.Offer("""{ "tag_name": "v0.4.0" }""", "0.3.1"));
-        Assert.Null(UpdateCheck.Offer("""{ "tag_name": "v0.4.0", "assets": [ { "name": 5, "browser_download_url": "https://x" } ] }""", "0.3.1"));
+        Assert.Null(UpdateCheck.Offer("""{ "tag_name": "v0.4.0", "assets": [ { "name": 5, "browser_download_url": "https://github.com/tochi-mba/rexplayer/releases/download/v0.4.0/setup.exe" } ] }""", "0.3.1"));
         Assert.Equal(
             "https://github.com/tochi-mba/rexplayer/releases/latest",
             UpdateCheck.Offer(Release("v0.4.0").Replace("\"html_url\": \"https://github.com/tochi-mba/rexplayer/releases/tag/v0.4.0\",", "", StringComparison.Ordinal), "0.3.1")!.ReleasePage.ToString());
