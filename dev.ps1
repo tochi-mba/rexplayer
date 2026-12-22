@@ -7,7 +7,8 @@
 #   ./dev.ps1 build                 build everything (warnings are errors)
 #   ./dev.ps1 test                  the pure suite with coverage (fast; run long suites in CI)
 #   ./dev.ps1 gate                  fail unless every file in tests/coverage-required.txt is fully covered
-#   ./dev.ps1 adapters              the Windows adapter tests (Media Foundation, WASAPI, Direct3D)
+#   ./dev.ps1 adapters              the Windows adapter tests (Media Foundation, Direct3D; WASAPI has no automated test,
+#                                   only the recorded run in docs/hardware-runs: CI has no audio device)
 #   ./dev.ps1 perf                  the performance suite against tests/perf-baselines.json
 #   ./dev.ps1 measure [-LowEnd]     the whole player measured, as published (needs FFmpeg); -LowEnd imitates a weak PC
 #   ./dev.ps1 ui                    the real window, driven through UI Automation (opens windows)

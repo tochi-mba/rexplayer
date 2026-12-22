@@ -40,11 +40,6 @@ public sealed class SubjectPanelTests
     }
 
     [Fact]
-    public void TheSliderDefaultsMatchTheSession()
-    {
-    }
-
-    [Fact]
     public void TheButtonsSayWhatTheyWillDo()
     {
         Assert.Equal("Select", SubjectPanel.SelectText(hasSelection: false));

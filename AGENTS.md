@@ -96,13 +96,28 @@ The protocol version changes only when a field's meaning changes or a field disa
 | `src/Rex.Media.AppCore` | The command line and everything the app shares with it |
 | `src/Rex.Media.Vision` | Optional downloaded models: the catalogue, the installer, tensors and the interfaces Subject Lock calls |
 | `src/Rex.Media.Vision.WindowsML` | Runs the downloaded models through Windows ML (ADR-0019) |
-| `src/Rex.Media.Interop` | CsWin32 bindings and the only `unsafe` code |
+| `src/Rex.Media.Subtitles` | Subtitle and lyric formats, read into timed cues |
+| `src/Rex.Media.Library` | The media library: its store, scanning, details people changed, downloads |
+| `src/Rex.Media.Settings` | The typed settings and what is remembered between runs |
+| `src/Rex.Media.Faces` | Finding faces in pictures, rexplayer's own algorithm |
+| `src/Rex.Media.Speech` | Runs downloaded speech models through Whisper.net (ADR-0023); the only project that references it |
+| `src/Rex.Media.Interop` | CsWin32 bindings and the only Windows `unsafe` code |
+| `src/Rex.Media.Interop.Mac` | The Mac's native calls (VideoToolbox, AudioToolbox, ImageIO, Metal) |
+| `src/Rex.Media.Codecs.Apple` | The adapter to the Mac's decoders, the counterpart of `Codecs.MediaFoundation` |
+| `src/Rex.Media.Audio.CoreAudio` | The Mac audio adapter |
+| `src/Rex.Media.Video.Metal` | The Metal presenter, the counterpart of `Video.D3D11` |
 | `src/Rex.Media.Cli` | `rexplay.exe`, the composition root of the command line |
+| `src/Rex.Media.Cli.Mac` | `rexplay` on the Mac |
+| `src/Rex.Media.App` | The Windows window (WinUI): views only, deciding nothing AppCore can decide |
+| `src/Rex.Media.App.Mac` | The Mac window (AppKit), held to the same rule |
+| `src/Rex.Media.Updater` | `rexupdate.exe`: waits for the app to close, then starts the verified installer |
+| `tests/Rex.Media.App.Tests` | The window suite: the real Windows app through UI Automation, and its screenshots |
 | `tests/Rex.Media.Tests` | The pure suite: unit, engine and repository tests |
 | `tests/Rex.Fuzz` | The libFuzzer entry point for the parsers in `tests/Rex.Media.TestKit/FuzzTargets.cs` (nightly `fuzz.yml`) |
 | `tests/Rex.Media.Windows.Tests` | The adapter suite: Windows components driven for real, checked against independent decoders |
 | `tests/Rex.Media.Vision.Windows.Tests` | The downloaded models run for real on the processor and the graphics card (skipped when absent) |
 | `tests/Rex.Media.TestKit` | Builders, signals, fakes and the `[Capability]` attribute |
+| `tools/PerfTour` | The measuring tool behind `./dev.ps1 measure`: drives the published player and times what people feel |
 | `site/` | The website, checked by `scripts/check_site.py` and `tests/site` |
 | `installer/` | The Inno Setup installer and its build script |
 | `docs/` | Architecture, decisions, the capability matrix, testing and fixtures |

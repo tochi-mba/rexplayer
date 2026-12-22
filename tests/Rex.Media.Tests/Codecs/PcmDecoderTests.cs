@@ -67,12 +67,14 @@ public sealed class PcmDecoderTests
     [InlineData(SampleFormat.S24, true, new byte[] { 0x80, 0x00, 0x00, 0x40, 0x00, 0x00 }, new[] { -1f, 0.5f })]
     [InlineData(SampleFormat.S32, false, new byte[] { 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x40 }, new[] { -1f, 0.5f })]
     [InlineData(SampleFormat.S32, true, new byte[] { 0x80, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00 }, new[] { -1f, 0.5f })]
+    [Capability("FMT-A01")]
     public void EveryIntegerFormatDecodes(SampleFormat format, bool bigEndian, byte[] bytes, float[] expected)
     {
         Assert.Equal(expected, Decode(Track(CodecId.Pcm, format, bigEndian: bigEndian), bytes)[0]);
     }
 
     [Fact]
+    [Capability("FMT-A01")]
     public void FloatFormatsDecodeInBothByteOrders()
     {
         var f32 = new byte[4];
@@ -96,6 +98,7 @@ public sealed class PcmDecoderTests
     [InlineData(0xAA, 32_256)]
     [InlineData(0x2A, -32_256)]
     [InlineData(0xC5, 264)]
+    [Capability("FMT-A01")]
     public void ALawMatchesTheG711Table(byte code, int expected)
     {
         Assert.Equal(expected / 32768f, PcmDecoder.DecodeAlaw(code));
@@ -108,6 +111,7 @@ public sealed class PcmDecoderTests
     [InlineData(0x80, 32_124)]
     [InlineData(0x00, -32_124)]
     [InlineData(0xFE, 8)]
+    [Capability("FMT-A01")]
     public void MuLawMatchesTheG711Table(byte code, int expected)
     {
         Assert.Equal(expected / 32768f, PcmDecoder.DecodeMulaw(code));

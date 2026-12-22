@@ -191,8 +191,13 @@ public sealed class DamagedStreamTests
 
         using var source = new MemoryByteSource((byte[])[.. junk, .. healthy.Bytes], "damaged.bin");
         using var demuxer = MediaRegistries.Demuxers().Open(source, CancellationToken.None);
+        using var whole = new MemoryByteSource(healthy.Bytes, "healthy.bin");
+        using var undamaged = MediaRegistries.Demuxers().Open(whole, CancellationToken.None);
 
-        Assert.NotEmpty(Packets(demuxer));
+        // The junk costs nothing: every packet of the healthy file comes out, byte for byte.
+        var expected = Packets(undamaged);
+        Assert.NotEmpty(expected);
+        Assert.Equal(expected.Select(Convert.ToHexString), Packets(demuxer).Select(Convert.ToHexString));
     }
 
     [Fact]

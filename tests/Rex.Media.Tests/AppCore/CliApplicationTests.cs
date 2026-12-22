@@ -252,7 +252,6 @@ public sealed class CliApplicationTests : IDisposable
     }
 
     [Fact]
-    [Capability("PB-22")]
     public void PlayWritesACaptureAndReportsWhatHappened()
     {
         var input = Fixture("tone.wav", Pcm.SineWav(440, 8000, 1, 0.5));

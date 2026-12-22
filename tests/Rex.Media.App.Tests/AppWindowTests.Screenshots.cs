@@ -295,6 +295,8 @@ public sealed partial class AppWindowTests
     {
         if (Screenshots.Lane != "ci-windows-high-dpi")
         {
+            // A skip, never a pass: no CI job runs this lane, so nothing here is proved there.
+            Assert.Skip("Requires the dedicated ci-windows-high-dpi Windows desktop lane.");
             return;
         }
 
@@ -317,6 +319,7 @@ public sealed partial class AppWindowTests
     {
         if (Screenshots.Lane != "ci-windows-high-contrast")
         {
+            Assert.Skip("Requires the dedicated ci-windows-high-contrast Windows desktop lane.");
             return;
         }
 

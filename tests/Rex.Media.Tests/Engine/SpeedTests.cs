@@ -27,6 +27,27 @@ public sealed class SpeedTests
         Assert.Equal(MediaTime.FromSeconds(1), harness.Session.Position);
     }
 
+    [Theory]
+    [Capability("PB-06")]
+    [InlineData(0.25)]
+    [InlineData(0.5)]
+    [InlineData(1.5)]
+    [InlineData(4.0)]
+    public async Task ASecondOfMediaLastsASecondDividedByTheSpeed(double speed)
+    {
+        using var harness = new SessionHarness();
+
+        await harness.Session.SetSpeedAsync(speed);
+        await harness.Session.OpenAsync(SessionHarness.Source(Second()));
+        await harness.FinishAsync();
+
+        // The stretch works in whole frames, so the end may fall short by one of them: never by a tenth.
+        var expected = harness.Recording.Format!.SampleRate / speed;
+        Assert.InRange(harness.Recording.Channel(0).Length, expected * 0.9, expected);
+        Assert.Equal(speed, harness.Session.Speed);
+        Assert.Equal(MediaTime.FromSeconds(1), harness.Session.Position);
+    }
+
     [Fact]
     public async Task ASpeedChosenWhilePausedTakesEffectWhenPlayingStarts()
     {

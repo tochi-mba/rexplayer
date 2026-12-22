@@ -82,9 +82,16 @@ public sealed partial class AppWindowTests
         Wait.For(() => app.IsShown("LyricLine-1"), "the line-start action to be available");
         var target = app.Find("LyricLine-1");
         Assert.Contains("Go to 0:20:", target.Current.Name, StringComparison.Ordinal);
+        var before = app.Position;
+        Assert.True(before < 10, $"The song was already at {before:0.0} s, too close to the line to tell a seek from playing.");
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         app.Press("LyricLine-1");
         Wait.For(() => Math.Abs(app.Position - 20) < 1,
             "the player's seek position to follow the real source timestamp");
+
+        // Playing alone needs ten seconds or more to reach the line; only a seek gets there sooner.
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5),
+            $"The line was reached after {clock.Elapsed.TotalSeconds:0.0} s, which ordinary playback could have done.");
         Assert.Equal(LyricsStatusText.LineTimed, app.Text("LyricsStatus"));
         Screenshots.Match(app, "lyrics-line-seek-action", "Stage");
         Assert.Equal(0, app.Close());

@@ -272,6 +272,7 @@ public sealed class UpdateAndResumeTests : IDisposable
     }
 
     [Fact]
+    [Capability("WIN-14")]
     public void ResumingPlaysTheItemFromWhereItWas()
     {
         using var harness = new ControllerHarness(autoPlay: false);

@@ -367,6 +367,18 @@ jobs:
           DOTNET_TieredCompilation: "0"
         run: ./dev.ps1 perf
 
+      # A measure with no committed baseline was compared with nothing. It does not fail the run
+      # (a first baseline has to come from a run), but it is never silent.
+      - name: Name the measures nothing was compared with
+        if: always()
+        shell: pwsh
+        run: |
+          $ungated = "artifacts/perf/ci-windows.ungated.json"
+          if (Test-Path $ungated) {
+            $names = (Get-Content $ungated -Raw | ConvertFrom-Json).PSObject.Properties.Name
+            Write-Host "::warning::$($names.Count) performance measures have no ci-windows baseline in tests/perf-baselines.json, so this run gated nothing for them: $($names -join ', '). Copy their values from the perf-measurements artifact to gate them."
+          }
+
       - name: Keep the measurements
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

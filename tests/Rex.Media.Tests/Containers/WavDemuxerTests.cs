@@ -100,6 +100,7 @@ public sealed class WavDemuxerTests
     }
 
     [Fact]
+    [Capability("FMT-C01")]
     public void Rf64FilesTakeTheirDataSizeFromTheDs64Chunk()
     {
         var file = WavBuilder.Pcm(8000, 1, 16, new byte[1600]).Riff("RF64").Build();

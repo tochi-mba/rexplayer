@@ -1,5 +1,6 @@
 using Rex.Media.AppCore.Player;
 using Rex.Media.Settings;
+using Rex.Media.TestKit;
 
 namespace Rex.Media.Tests.AppCore;
 
@@ -29,6 +30,7 @@ public sealed class PlaylistTests
     }
 
     [Fact]
+    [Capability("PB-12")]
     public void RepeatAllWrapsAndRepeatOneReplaysOnlyWhenAnItemEndsByItself()
     {
         var playlist = With(2);
@@ -69,6 +71,7 @@ public sealed class PlaylistTests
     }
 
     [Fact]
+    [Capability("PB-12")]
     public void ShufflePlaysEverythingOnceBeforeAnythingAgainAndNeverTheSameTwiceInARow()
     {
         var playlist = With(6, new Random(11));
@@ -83,6 +86,11 @@ public sealed class PlaylistTests
         }
 
         Assert.All(played.Zip(played.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
+
+        // Playing in list order would satisfy both checks above: the passes must be out of order, and not all alike.
+        var passes = played.Chunk(6).Select(pass => string.Join(' ', pass)).ToList();
+        Assert.DoesNotContain("1 2 3 4 5 6", passes);
+        Assert.True(passes.Distinct().Count() > 1, "Every shuffled pass came out in the same order.");
     }
 
     [Fact]

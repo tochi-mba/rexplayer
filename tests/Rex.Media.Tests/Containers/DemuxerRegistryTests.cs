@@ -11,6 +11,7 @@ public sealed class DemuxerRegistryTests
     private static DemuxerRegistry Registry() => new DemuxerRegistry().Add(new WavDemuxerFactory()).Add(new AiffDemuxerFactory());
 
     [Fact]
+    [Capability("PB-01")]
     public void ContentWinsOverTheExtension()
     {
         var wav = Pcm.SineWav(440, 8000, 1, 0.01);
@@ -21,6 +22,7 @@ public sealed class DemuxerRegistryTests
     }
 
     [Fact]
+    [Capability("PB-01")]
     public void OpenUsesTheBestFactory()
     {
         var aiff = new AiffBuilder().Common(1, 1, 16, 8000).SoundData(new byte[2]).Build();
@@ -32,6 +34,7 @@ public sealed class DemuxerRegistryTests
     }
 
     [Fact]
+    [Capability("PB-01")]
     public void UnknownBytesAreDescribedInTheError()
     {
         var error = Assert.Throws<MediaFormatException>(() => Registry().Open(new MemoryByteSource(new byte[] { 0xDE, 0xAD, 0xBE, 0xEF }, "mystery.bin"), CancellationToken.None));

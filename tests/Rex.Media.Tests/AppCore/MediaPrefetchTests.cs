@@ -41,9 +41,24 @@ public sealed class MediaPrefetchTests
     [Fact]
     public void AFileThatCannotBeReadIsLeftForTheRealOpen()
     {
-        new MediaPrefetch(_ => throw new FileNotFoundException()).Read("gone.mkv");
-        new MediaPrefetch(_ => throw new UnauthorizedAccessException()).Read("locked.mkv");
-        new MediaPrefetch(_ => new TrackingStream(10, failAfter: 0)).Read("broken.mkv");
+        var asked = new List<string>();
+        var broken = new TrackingStream(10, failAfter: 0);
+
+        new MediaPrefetch(path => { asked.Add(path); throw new FileNotFoundException(); }).Read("gone.mkv");
+        new MediaPrefetch(path => { asked.Add(path); throw new UnauthorizedAccessException(); }).Read("locked.mkv");
+        new MediaPrefetch(path => { asked.Add(path); return broken; }).Read("broken.mkv");
+
+        // Each was tried once and given up on; the one that opened is closed again with nothing read.
+        Assert.Equal(["gone.mkv", "locked.mkv", "broken.mkv"], asked);
+        Assert.Equal([0L], broken.Positions);
+        Assert.Equal(0, broken.BytesRead);
+        Assert.True(broken.Disposed);
+    }
+
+    [Fact]
+    public void AFailureThatIsNotTheDisksIsNotHidden()
+    {
+        Assert.Throws<InvalidOperationException>(() => new MediaPrefetch(_ => throw new InvalidOperationException()).Read("bug.mkv"));
     }
 
     [Fact]
@@ -53,6 +68,7 @@ public sealed class MediaPrefetchTests
         new MediaPrefetch(_ => file).Read("short.mkv");
 
         Assert.Equal(2L * End - 100, file.BytesRead);
+        Assert.True(file.Disposed);
     }
 
     [Fact]
@@ -63,6 +79,17 @@ public sealed class MediaPrefetchTests
         try
         {
             new MediaPrefetch().Read(path);
+
+            // The file is left as it was and let go of: Windows refuses this exclusive open while any handle is still held.
+            using (var alone = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                Assert.Equal(4096, alone.Length);
+            }
+
+            // A file that is not there is the injected opener's case again, through the real one.
+            File.Delete(path);
+            new MediaPrefetch().Read(path);
+            Assert.False(File.Exists(path));
         }
         finally
         {

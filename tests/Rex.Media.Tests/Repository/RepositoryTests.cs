@@ -382,6 +382,20 @@ public sealed partial class RepositoryTests
     }
 
     [Fact]
+    public void EveryProjectIsInTheLayoutTable()
+    {
+        // AGENTS.md's layout table is where a newcomer, human or agent, learns what each project is for.
+        var layout = File.ReadAllText(RepoPaths.Combine("AGENTS.md"));
+        var missing = RepoPaths.SourceFiles()
+            .Where(path => path.EndsWith(".csproj", StringComparison.Ordinal))
+            .Select(path => path[..path.LastIndexOf('/')])
+            .Where(folder => !layout.Contains($"| `{folder}` |", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.True(missing.Count == 0, "Add these to the Layout table in AGENTS.md: " + string.Join(", ", missing));
+    }
+
+    [Fact]
     public void ExemptFilesHoldNothingToCover()
     {
         // A file is excused from the coverage list only while it declares and does nothing: an

@@ -174,6 +174,13 @@ public sealed class SpeechModelStore
                 await file.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
                 have += read;
                 progress?.Report(Math.Min(0.999, (double)have / model.Bytes));
+
+                // The size is pinned: a server that keeps sending is not sending this model, and
+                // must not be allowed to fill the disk before the hash says so.
+                if (have > model.Bytes)
+                {
+                    break;
+                }
             }
         }
 

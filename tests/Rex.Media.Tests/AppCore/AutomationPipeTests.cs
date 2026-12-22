@@ -254,9 +254,28 @@ public sealed class AutomationPipeTests
     [Fact]
     public void ThePipeNameIsTheUsersOwnUnlessATestChoosesOne()
     {
-        var name = AutomationPipe.NameForCurrentUser;
-        Assert.Matches("^rexplayer-[0-9a-f]{16}$", Environment.GetEnvironmentVariable("REXPLAYER_PIPE_NAME") is { Length: > 0 } ? "rexplayer-0000000000000000" : name);
-        Assert.Equal(name, AutomationPipe.NameForCurrentUser);
+        // Nothing else in this suite reads the variable in this process, so both answers can be asked for here.
+        const string variable = "REXPLAYER_PIPE_NAME";
+        var before = Environment.GetEnvironmentVariable(variable);
+        try
+        {
+            Environment.SetEnvironmentVariable(variable, null);
+            var own = AutomationPipe.NameForCurrentUser;
+            Assert.Matches("^rexplayer-[0-9a-f]{16}$", own);
+            Assert.Equal(own, AutomationPipe.NameForCurrentUser);
+
+            Environment.SetEnvironmentVariable(variable, "rexplayer-test-chosen");
+            Assert.Equal("rexplayer-test-chosen", AutomationPipe.NameForCurrentUser);
+
+            // An empty value chooses nothing.
+            Environment.SetEnvironmentVariable(variable, "");
+            Assert.Equal(own, AutomationPipe.NameForCurrentUser);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, before);
+        }
+
         Assert.False(AutomationReply.Failed("why").Ok);
     }
 
